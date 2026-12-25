@@ -172,4 +172,24 @@ public class CoreTest {
         l = Discover.parseTm("{\"_embedded\":{\"events\":[{\"id\":\"1\",\"name\":\"Konzert\",\"url\":\"https://t\",\"dates\":{\"start\":{\"localDate\":\"2027-02-01\",\"dateTime\":\"2027-02-01T19:00:00Z\"}},\"_embedded\":{\"venues\":[{\"name\":\"Lanxess Arena\",\"city\":{\"name\":\"Köln\"}}]}}]}}");
         assertEquals("Lanxess Arena, Köln", l.get(0).place); assertEquals(t(2027, 2, 1, 20, 0), l.get(0).start); assertTrue(Discover.parseTm("{\"page\":{}}").isEmpty());
     }
+
+    /** destination.one: Rubriken, Serien, fehlende Uhrzeiten und Dauerangebote. */
+    @Test public void region() throws Exception {
+        String[][] c = {{"party", "Party/Nightlife", "XMAS XXL Special"}, {"party", "Sonstiges", "Ü30 Party"}, {"fest", "Weihnachtsmarkt\nParty/Nightlife\nSport", "Eisbahn"}, {"konzert", "Klassisches Konzert / Oper", "Winterabend"}, {"konzert", "Konzerte & Theater\nJazz", "Trio Blau"},
+                {"fest", "Musical & Musiktheater", "Tarzan"}, {"fest", "Bühne\nSchauspiel", "Faust"}, {"fest", "Tradition, Brauchtum, Volksfest", "Rosenmontag"}, {"", "Führung/Besichtigung", "Kölschtour"}, {"", "Kurs/Seminar/Hobby", "Töpfern"}, {"", "Wochenmarkt\nMarkt", "Wochenmarkt"}, {"", "Vortrag/Lesung", "Reisebericht"}, {"sport", "Sportveranstaltung", "Hallencup"}, {"", "Sonstiges", "Irgendwas"}, {"", "Party/Nightlife\nAusflug/Exkursion", "Discover Deutz"}};
+        for (String[] x : c) assertEquals(x[2], x[0], Discover.regionCat(x[1], x[2]));
+        long now = t(2027, 1, 10, 12, 0);
+        String h = "{\"global_id\":\"%s\",\"title\":\"%s\",\"categories\":[\"%s\"],\"name\":\"Halle\",\"street\":\"Weg 1\",\"city\":\"Köln\",\"web\":\"www.x.de\",\"attributes\":[{\"key\":\"license\",\"value\":\"CC-BY-SA\"}],\"timeIntervals\":[%s]}";
+        String s = "{\"items\":[" + String.join(",",
+                String.format(h, "a", "Clubnacht", "Party/Nightlife", "{\"start\":\"2027-01-16T22:00:00+01:00\",\"end\":\"2027-01-17T05:00:00+01:00\"}"),
+                String.format(h, "b", "Jazz im Keller", "Jazz", "{\"start\":\"2026-10-07T20:00:00+02:00\",\"end\":\"2026-10-07T22:00:00+02:00\",\"freq\":\"Weekly\",\"interval\":2,\"weekdays\":[\"Wednesday\"],\"repeatUntil\":\"2027-02-03T22:00:00+01:00\"}"),
+                String.format(h, "c", "Kunst heute", "Ausstellung", "{\"start\":\"2026-11-01T10:00:00+01:00\",\"end\":\"2026-11-01T17:00:00+01:00\",\"freq\":\"Daily\",\"interval\":1}"),
+                String.format(h, "d", "Lichterfest", "Fest/Ball", "{\"start\":\"2027-01-20T00:00:00+01:00\",\"end\":\"2027-01-20T23:59:00+01:00\"}"),
+                String.format(h, "t", "Test-VA3", "Konzert", "{\"start\":\"2027-01-20T20:00:00+01:00\",\"end\":\"2027-01-20T22:00:00+01:00\"}"), String.format(h, "u", "testevent", "Konzert", "{\"start\":\"2027-01-20T20:00:00+01:00\",\"end\":\"2027-01-20T22:00:00+01:00\"}"),
+                String.format(h, "e", "Vorbei", "Konzert", "{\"start\":\"2027-01-01T20:00:00+01:00\",\"end\":\"2027-01-01T22:00:00+01:00\"}"),
+                String.format(h, "f", "Hundert Jahre", "Brauchtum/Kultur", "{\"start\":\"2026-07-20T00:00:00+02:00\",\"end\":\"2126-07-21T00:00:00+01:00\"}")) + "]}";
+        StringBuilder r = new StringBuilder();
+        for (Discover.Item i : Discover.parseRegion(s, now)) { r.append(i.title).append(' ').append(Instant.ofEpochMilli(i.start).atZone(ZoneId.of("Europe/Berlin")).toLocalDateTime()).append(' ').append((i.end - i.start) / 3600000).append(i.rep ? "r" : "").append(';'); assertEquals("Halle, Weg 1, Köln", i.place); assertEquals("https://www.x.de", i.url); assertEquals("CC BY-SA", i.lic); assertEquals(i.lic, Discover.Item.of(i.json()).lic); }
+        assertEquals("Clubnacht 2027-01-16T22:00 7;Jazz im Keller 2027-01-13T20:00 2;Jazz im Keller 2027-01-27T20:00 2;Kunst heute 2027-01-10T10:00 7r;Lichterfest 2027-01-20T10:00 8;", r.toString());
+    }
 }

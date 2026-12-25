@@ -396,17 +396,17 @@ public class MainActivity extends Base {
         boolean tail = false;
         for (Discover.Item i : order) {
             if (!i.on()) { hidden++; continue; }
-            if (!discCity.isEmpty() && !discCity.equals(i.city) || i.end < System.currentTimeMillis() || !i.lasting() && cnt > 150) continue;
+            if (!discCity.isEmpty() && !discCity.equals(i.city) || i.end < System.currentTimeMillis() || !i.lasting() && cnt > 300) continue;
             cnt++;
             Occ o = i.occ(); o.days(ZoneId.systemDefault());
             LocalDate d = o.d0.isBefore(LocalDate.now()) ? LocalDate.now() : o.d0;
             if (i.lasting()) { if (!tail) { tail = true; Ui.header(this, l, "Über mehrere Tage"); k = Ui.card(this, l); } }
             else if (!d.equals(last)) { last = d; Ui.header(this, l, Fmt.day(d) + " · " + Fmt.until(d)); k = Ui.card(this, l); }
-            LinearLayout it = Ui.item(k, i.title, Fmt.span(o) + (i.place.isEmpty() ? "" : " · " + i.place) + "\n" + Discover.catName(i.cat) + " · " + (i.src.equals("Fußball") ? "OpenLigaDB" : i.src), null, () -> EventActivity.open(this, o));
+            LinearLayout it = Ui.item(k, i.title, Fmt.span(o) + (i.place.isEmpty() ? "" : " · " + i.place) + "\n" + Discover.catName(i.cat) + " · " + (i.src.equals("Fußball") ? "OpenLigaDB" : i.src) + (i.lic.isEmpty() ? "" : ", " + i.lic) + (i.rep ? " · mehrere Termine" : ""), null, () -> EventActivity.open(this, o));
             it.addView(Ui.icon(this, R.drawable.ic_add, "In meinen Kalender: " + i.title, Ui.readable(Ui.accent(), Ui.dark(this)), () -> { Ev e = i.ev(); List<Cal> w = st.writable(); e.cal = w.get(0).id; for (Cal q : w) if (q.id.equals(S.str("lastCal", ""))) e.cal = q.id; e.rem.add(S.num("defRem", 30)); st.save(e); Ui.toast(this, "Gespeichert in „" + st.cal(e.cal).name + "“"); }));
         }
         if (cnt == 0 && hidden > 0) empty(l, "🙈", "Alles ausgeblendet", "Tippe oben auf eine Kategorie, um sie wieder anzuzeigen.");
-        else if (cnt == 0) empty(l, "🔭", "Gerade nichts gefunden", "Oben rechts neu laden, den Umkreis vergrößern oder in den Einstellungen eine weitere Quelle freischalten.");
+        else if (cnt == 0) empty(l, "🔭", "Gerade nichts gefunden", "Oben rechts neu laden oder den Umkreis vergrößern.");
         l.addView(Ui.button(this, "Umkreis und Quellen einstellen", false, () -> SettingsActivity.open(this, "online")), Ui.lp(this, -1, -2, 14, 14, 14, 0));
         return f[0];
     }

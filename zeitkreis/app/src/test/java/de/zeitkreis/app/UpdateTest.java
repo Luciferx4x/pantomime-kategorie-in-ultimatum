@@ -20,7 +20,7 @@ public class UpdateTest {
     static void set(Object v) throws Exception { java.lang.reflect.Field f = Updater.class.getDeclaredField("ready"); f.setAccessible(true); f.set(null, v); }
     @Before public void up() throws Exception {
         app = RuntimeEnvironment.getApplication(); S.p = null; S.init(app); Store.resetForTest(); S.put("welcomed", true); S.put("tmp_calAsked", true);
-        S.p.edit().putLong("tmp_upd", System.currentTimeMillis()).putLong("tmp_disc", System.currentTimeMillis()).commit();
+        S.p.edit().putLong("tmp_upd", System.currentTimeMillis()).putLong("tmp_disc", System.currentTimeMillis()).putInt("tmp_discV", BuildConfig.VERSION_CODE).commit();
         Updater.Info i = new Updater.Info(); i.code = 99; i.name = "9.9"; i.url = "https://127.0.0.1:1/x.apk"; i.sha = "00"; i.notes = "Neues"; set(i);
     }
     @After public void down() throws Exception { set(null); }

@@ -50,4 +50,12 @@ public class LiveTest {
     @Test public void cities() throws Exception {
         for (String q : new String[]{"Köln", "Berlin", "Hamburg"}) { JSONObject c = Discover.search(q).get(0); List<Discover.Item> l = Discover.cities(c); l.addAll(Discover.football(q)); l.addAll(Discover.mobilizon(c)); Map<String, Integer> n = new TreeMap<>(); for (Discover.Item i : l) if (i.end > System.currentTimeMillis()) { n.merge(i.cat, 1, Integer::sum); if (n.get(i.cat) < 5) System.out.println(q + " | " + i.cat + " | " + i.title + " | " + java.time.Instant.ofEpochMilli(i.start) + " | " + java.time.Instant.ofEpochMilli(i.end) + " | " + i.place); } System.out.println("ANZAHL " + q + " " + n); }
     }
+
+    @Test public void region() throws Exception {
+        for (String q : new String[]{"Köln", "Dortmund", "Berlin", "Hamburg", "München", "Frankfurt am Main", "Leipzig", "Hannover", "Nürnberg", "Bremen", "Stuttgart", "Dresden"}) {
+            JSONObject c = Discover.search(q).get(0); List<Discover.Item> l = Discover.region(c); Map<String, Integer> n = new TreeMap<>(), cal = new TreeMap<>(), day = new TreeMap<>();
+            for (Discover.Item i : l) { n.merge(i.cat, 1, Integer::sum); if (!i.rep && !i.lasting()) { cal.merge(i.cat, 1, Integer::sum); day.merge(Instant.ofEpochMilli(i.start).atZone(java.time.ZoneId.of("Europe/Berlin")).toLocalDate().toString(), 1, Integer::sum); } if (n.get(i.cat) % 9 == 1 && n.get(i.cat) < 80) System.out.println("  " + q + " | " + i.cat + " | " + i.title + " | " + Instant.ofEpochMilli(i.start).atZone(java.time.ZoneId.of("Europe/Berlin")).toLocalDateTime() + " | " + i.place + (i.rep ? " (Serie)" : "")); }
+            System.out.println("ANZAHL " + q + " " + n + " Kalender " + cal + " höchstens am Tag " + day.values().stream().max(Integer::compare).orElse(0));
+        }
+    }
 }

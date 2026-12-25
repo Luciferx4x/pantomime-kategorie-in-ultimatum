@@ -39,7 +39,7 @@ public class Job extends JobService {
         long now = System.currentTimeMillis();
         subs(st, force);
         Holidays.fetch(st, java.time.LocalDate.now().getYear());
-        if (force || now - S.p.getLong("tmp_disc", 0) > 12 * 3600000L) { S.p.edit().putLong("tmp_disc", now).apply(); if (!S.cities().isEmpty()) { Discover.refresh(st); Weather.refresh(st); } }
+        if (force || now - S.p.getLong("tmp_disc", 0) > 12 * 3600000L || S.p.getInt("tmp_discV", 0) != BuildConfig.VERSION_CODE) { /* nach einem Update gleich neu: es kann neue Quellen geben */ S.p.edit().putLong("tmp_disc", now).putInt("tmp_discV", BuildConfig.VERSION_CODE).apply(); if (!S.cities().isEmpty()) { Discover.refresh(st); Weather.refresh(st); } }
     }
     /** Abonnierte Kalender-Links. */
     static void subs(Store st, boolean force) {

@@ -159,7 +159,8 @@ public class SettingsActivity extends Base {
         c = Ui.card(this, l);
         Set<String> off = S.set("discOff");
         boolean tm = !Discover.tmKey().isEmpty();
-        Ui.item(c, "Ticketmaster" + (tm ? " ✓" : ""), tm ? "Konzerte, Shows, Theater und Sport sind eingeschaltet" : "Konzerte, Shows, Theater und Sport. Mit Abstand die meisten Events, braucht einen kostenlosen Schlüssel", null, () -> ticketmaster(this, this::show));
+        Ui.toggle(c, "Konzerte, Partys und Feste", "Offene Kalender von Städten und Regionen in Deutschland, gesammelt von destination.one. Je nach Gegend viel oder wenig", !off.contains(Discover.REGION), on -> S.toggle("discOff", Discover.REGION));
+        Ui.item(c, "Ticketmaster" + (tm ? " ✓" : ""), tm ? "Konzerte, Shows, Theater und Sport sind eingeschaltet" : "Konzerte, Shows, Theater und Sport. Zusätzliche große Events, braucht einen kostenlosen Schlüssel", null, () -> ticketmaster(this, this::show));
         Ui.toggle(c, "Fußball und Eishockey", "Heimspiele in deinen Orten: 1. bis 3. Liga, Frauen-Bundesliga, DFB-Pokal, DEL und DEL2", !off.contains("Fußball"), on -> S.toggle("discOff", "Fußball"));
         Ui.toggle(c, "Stadtkalender", "Köln: Kultur und Konzerte der Stadt. Berlin: Straßenfeste und Weihnachtsmärkte", !off.contains("Stadtkalender"), on -> S.toggle("discOff", "Stadtkalender"));
         Ui.toggle(c, "Mobilizon", "Treffen und Kultur aus freien Netzwerken, je nach Stadt wenig", !off.contains("Mobilizon"), on -> S.toggle("discOff", "Mobilizon"));

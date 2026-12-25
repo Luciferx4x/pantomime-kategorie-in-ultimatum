@@ -71,7 +71,7 @@ public class UiTest {
         JSONObject w = new JSONObject(); JSONArray t = new JSONArray(), c = new JSONArray(), hi = new JSONArray(), lo = new JSONArray(); int[] cs = {0, 2, 3, 61, 71, 95, 1}; for (int i = 0; i < 7; i++) { t.put(LocalDate.now().plusDays(i).toString()); c.put(cs[i]); hi.put(12.4 + i); lo.put(3.2); }
         st.write("weather", new JSONObject().put("daily", w.put("time", t).put("weather_code", c).put("temperature_2m_max", hi).put("temperature_2m_min", lo)).toString());
         Discover.Item i = new Discover.Item(); i.id = "1"; i.title = "Weihnachtskonzert"; i.place = "Philharmonie, Köln"; i.city = "Köln"; i.src = "Mobilizon"; i.start = at(3, 20, 0); i.end = i.start + 7200000;
-        S.p.edit().putLong("tmp_disc", System.currentTimeMillis()).commit(); // kein Laden aus dem Netz
+        S.p.edit().putLong("tmp_disc", System.currentTimeMillis()).putInt("tmp_discV", BuildConfig.VERSION_CODE).commit(); // kein Laden aus dem Netz
         st.write("discover", new JSONArray().put(i.json()).toString());
         Feed.add(st, f, a, "Ben zu „Grillen im Park“: Ich bringe Salat mit");
     }
