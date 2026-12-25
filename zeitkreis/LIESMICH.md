@@ -11,7 +11,7 @@ Gemeinsamer Kalender für Android 5 und neuer. Reines Java ohne Oberflächen-Bib
 2. `NOTES="Was ist neu" ./veroeffentlichen.sh`
 3. `veroeffentlichen/Zeitkreis.apk` und `version.json` hochladen: bei GitHub als Anhänge eines Release, sonst in einen https-Ordner
 
-Die App liest `version.json`, prüft SHA-256 und lässt Android installieren. Adresse fest einbauen: `./veroeffentlichen.sh -PupdateUrl=name/repo`. Sonst in der App unter Mehr > Update und Info eintragen.
+Die App liest `version.json`, prüft SHA-256 und lässt Android installieren. Die Adresse steht als `updateUrl` in `gradle.properties` (`name/repo` = neuestes GitHub-Release). Jedes neue Release in diesem Repository muss beide Dateien enthalten und als „latest“ gelten, sonst finden die Handys kein Update mehr.
 
 Optional: `-PtmKey=...` baut einen Ticketmaster-Schlüssel für alle ein (er lässt sich aus der APK auslesen).
 

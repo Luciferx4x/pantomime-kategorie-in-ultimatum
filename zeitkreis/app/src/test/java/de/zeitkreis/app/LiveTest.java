@@ -25,4 +25,16 @@ public class LiveTest {
     }
     @Test public void football() throws Exception { show("Fußball Köln", Discover.football("Köln")); show("Fußball Dortmund", Discover.football("Dortmund")); assertFalse(Discover.football("Dortmund").isEmpty()); }
     @Test public void mobilizon() throws Exception { S.put("discKm", 50); for (String q : new String[]{"Köln", "Berlin", "Lyon"}) show("Mobilizon " + q, Discover.mobilizon(Discover.search(q).get(0))); }
+
+    /** Das veröffentlichte Release: version.json lesbar, APK ladbar, Prüfsumme gleich. */
+    @Test public void release() throws Exception {
+        assertFalse(BuildConfig.UPDATE_URL.isEmpty());
+        String u = Updater.resolve(BuildConfig.UPDATE_URL);
+        Updater.Info i = Updater.parse(Net.get(u), u);
+        java.net.HttpURLConnection h = Net.open(i.url);
+        byte[] b; try (java.io.InputStream in = h.getInputStream()) { b = Net.all(in, 50 << 20); }
+        assertEquals(i.sha, Sync.hex(java.security.MessageDigest.getInstance("SHA-256").digest(b)));
+        System.out.println("Release " + i.code + " " + i.name + " " + b.length + " Bytes, installiert " + BuildConfig.VERSION_CODE);
+        assertTrue(i.code >= BuildConfig.VERSION_CODE);
+    }
 }
