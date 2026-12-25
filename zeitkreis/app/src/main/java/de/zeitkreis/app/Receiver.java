@@ -11,6 +11,7 @@ public class Receiver extends BroadcastReceiver {
         if ("install".equals(i.getAction())) {
             int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                if (Updater.silent(c)) S.p.edit().putBoolean("tmp_updLoud", true).apply(); // dieses Handy fragt trotzdem: nicht bei jedem Verlassen neu versuchen
                 @SuppressWarnings("deprecation") Intent q = i.getParcelableExtra(Intent.EXTRA_INTENT);
                 // Im Hintergrund darf eine App seit Android 10 kein Fenster öffnen, darum dann eine Mitteilung.
                 if (q != null && App.visible > 0) try { c.startActivity(q.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (RuntimeException ignored) { }

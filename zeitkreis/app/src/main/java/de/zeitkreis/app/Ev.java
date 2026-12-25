@@ -21,6 +21,9 @@ final class Ev {
     boolean picsSet;
     /** Nur in Abos und TimeTree-Kalendern: der Stand der Quelle, wenn hier etwas geändert wurde. "-" = nur hier angelegt. */
     String orig = "";
+    /** TimeTree: Kennung dort, und ob die Änderung noch gesendet werden muss. */
+    String ref = "";
+    boolean push;
     /** Mitglied -> "ja|vielleicht|nein" + Tab + Name + Tab + Zeit */
     final TreeMap<String, String> going = new TreeMap<>();
 
@@ -46,6 +49,8 @@ final class Ev {
             if (!ex.isEmpty()) o.put("ex", new JSONArray(ex));
             if (!rem.isEmpty()) o.put("rm", new JSONArray(rem));
             if (picsSet || !pics.isEmpty()) o.put("pi", new JSONArray(pics));
+            if (!ref.isEmpty()) o.put("rf", ref);
+            if (push) o.put("pu", 1);
             if (orig.equals("-")) o.put("o", "-"); else if (!orig.isEmpty()) o.put("o", new JSONObject(orig));
             if (!going.isEmpty()) o.put("g", new JSONObject(going));
             if (!comments.isEmpty()) {
@@ -68,6 +73,7 @@ final class Ev {
         if (a != null) for (int i = 0; i < a.length(); i++) e.ex.add(a.optLong(i));
         a = o.optJSONArray("rm");
         if (a != null) for (int i = 0; i < a.length(); i++) e.rem.add(a.optInt(i));
+        e.ref = o.optString("rf"); e.push = o.optInt("pu") == 1;
         if (o.has("o")) e.orig = String.valueOf(o.opt("o"));
         a = o.optJSONArray("pi");
         e.picsSet = a != null;
@@ -85,7 +91,7 @@ final class Ev {
         return e;
     }
 
-    private static boolean same(JSONObject a, JSONObject b, String k) { return String.valueOf(a.opt(k)).equals(String.valueOf(b.opt(k))); }
+    static boolean same(JSONObject a, JSONObject b, String k) { return String.valueOf(a.opt(k)).equals(String.valueOf(b.opt(k))); }
     /** Neuer Stand der Quelle plus eigene Änderungen: Was hier geändert wurde, bleibt; der Rest folgt der Quelle. Zeit und Wiederholung gehören zusammen. */
     static Ev rebase(Ev mine, Ev in) {
         try {

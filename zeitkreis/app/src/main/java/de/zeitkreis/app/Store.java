@@ -96,6 +96,8 @@ final class Store {
             Cal k = cals.get(e.cal);
             boolean sub = k != null && k.sub();
             e.orig = !sub ? "" : old == null ? "-" : old.orig.isEmpty() ? old.json().toString() : old.orig;
+            e.ref = sub && old != null ? old.ref : "";
+            e.push = sub && TimeTree.writes(ctx, k) && TimeTree.differs(e);
             if (!sub && e.by.isEmpty()) { e.by = S.myId(); e.byName = S.myName(); }
             e.picsSet = true;
             m.put(e.id, e);
@@ -104,11 +106,13 @@ final class Store {
         changed();
         Cal c = cal(e.cal);
         if (c != null && c.shared()) Sync.get(ctx).publishSoon(e.cal);
+        if (e.push) TimeTree.pushSoon(ctx);
     }
     void delete(Ev e) {
         Ev d = e.copy();
         Cal c = cal(e.cal);
-        if (c != null && (c.shared() || c.sub() && !e.orig.equals("-"))) { // im Abo gemerkt, sonst käme er beim nächsten Abgleich zurück
+        Ev now = event(e.cal, e.id); // die Ansicht kann älter sein als das letzte Senden
+        if (c != null && (c.shared() || c.sub() && !(now == null ? e : now).orig.equals("-"))) { // im Abo gemerkt, sonst käme er beim nächsten Abgleich zurück
             d.del = true; d.title = ""; d.note = ""; d.loc = ""; d.url = ""; d.rrule = ""; d.comments.clear(); d.going.clear(); d.ex.clear(); d.rem.clear(); d.pics.clear();
             save(d);
         } else {
@@ -123,6 +127,30 @@ final class Store {
         if (old != null) delete(old);
         n.id = UUID.randomUUID().toString(); n.cal = to; n.del = false;
         save(n);
+    }
+
+    /** TimeTree hat den Stand sent angenommen. Die Kennung hier bleibt, ref ist die dort. Seitdem Geändertes bleibt vorgemerkt. */
+    boolean pushed(Ev sent, String ref) {
+        synchronized (this) {
+            LinkedHashMap<String, Ev> m = evs.get(sent.cal);
+            Ev e = m == null ? null : m.get(sent.id);
+            if (e == null) return false;
+            if (e.del && sent.del) m.remove(e.id);
+            else {
+                e = e.copy(); e.ref = ref; e.orig = TimeTree.known(sent, ref);
+                e.push = TimeTree.differs(e);
+                try { JSONObject a = e.json(), b = new JSONObject(e.orig); boolean eq = true; for (String k : "t s e tz l n w r a p d c ex rm pi".split(" ")) eq &= Ev.same(a, b, k) || k.equals("pi") && e.pics.isEmpty(); if (eq) e.orig = ""; } catch (JSONException ignored) { }
+                m.put(e.id, e);
+            }
+            saveEvs(sent.cal);
+        }
+        changed();
+        return true;
+    }
+    /** Abgelehnt oder zurückgestellt: bleibt nur hier. */
+    void setPush(Ev e, boolean on) {
+        synchronized (this) { Map<String, Ev> m = evs.get(e.cal); Ev x = m == null ? null : m.get(e.id); if (x == null || x.upd != e.upd) return; x = x.copy(); x.push = on; m.put(x.id, x); saveEvs(e.cal); }
+        changed();
     }
 
     /** Eigene Änderungen in einem Abo verwerfen; id = null: im ganzen Kalender. */
@@ -151,14 +179,16 @@ final class Store {
             LinkedHashMap<String, Ev> m = evs.get(cal);
             if (m == null) return 0;
             Map<String, Ev> prev = new LinkedHashMap<>();
-            if (replace) { prev.putAll(m); m.clear(); }
+            Map<String, String> known = new HashMap<>(); // hier angelegte Termine behalten ihre Kennung
+            if (replace) { prev.putAll(m); m.clear(); for (Ev p : prev.values()) if (!p.ref.isEmpty()) known.put(p.ref, p.id); }
             for (Ev e : l) {
                 e.cal = cal;
+                if (known.containsKey(e.ref)) e.id = known.get(e.ref);
                 Ev p = prev.remove(e.id);
                 if (p != null) { e.comments.clear(); e.comments.addAll(p.comments); }
                 if (p != null && !p.orig.isEmpty() && !p.orig.equals("-")) e = Ev.rebase(p, e);
                 if (e.upd == 0) e.upd = System.currentTimeMillis(); if (m.put(e.id, e) == null) n++; }
-            for (Ev p : prev.values()) if (!p.orig.isEmpty() && !p.del) m.put(p.id, p); // hier Angelegtes oder Geändertes nie wegwerfen
+            for (Ev p : prev.values()) if (!p.orig.isEmpty() && !p.del && (p.ref.isEmpty() || !p.pics.isEmpty() || TimeTree.differs(p))) m.put(p.id, p); // hier Angelegtes oder Geändertes nie wegwerfen; Gesendetes folgt TimeTree
             saveEvs(cal);
         }
         changed();
@@ -220,7 +250,7 @@ final class Store {
             Cal c = Cal.of(a.getJSONObject(i).getJSONObject("cal"));
             JSONArray x = a.getJSONObject(i).getJSONArray("events");
             List<Ev> l = new ArrayList<>();
-            for (int j = 0; j < x.length(); j++) l.add(Ev.of(x.getJSONObject(j), c.id));
+            for (int j = 0; j < x.length(); j++) { Ev e = Ev.of(x.getJSONObject(j), c.id); e.push = false; l.add(e); } // Altes nicht von selbst an TimeTree senden
             putCal(c, false);
             boolean[] same = {false};
             mergeRemote(c.id, l, same);

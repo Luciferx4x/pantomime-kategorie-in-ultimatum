@@ -45,13 +45,14 @@ public class Job extends JobService {
     static void subs(Store st, boolean force) {
         Pics.clean(st);
         if (TimeTree.on(st.ctx)) {
+            synchronized (TimeTree.LOCK) { TimeTree.push(st.ctx, st); }
             long now = System.currentTimeMillis();
             if (force || now - S.p.getLong("tmp_ttList", 0) > S.num("subHours", 6) * 3600000L) try { TimeTree.discover(st.ctx, st); S.p.edit().putLong("tmp_ttList", now).apply(); } catch (Exception ignored) { }
         }
         for (Cal x : st.cals()) if (x.sub() && (!TimeTree.is(x) || TimeTree.on(st.ctx)) && (force || System.currentTimeMillis() - x.fetched > S.num("subHours", 6) * 3600000L)) try { fetch(st, x); } catch (Exception ignored) { }
     }
     static int fetch(Store st, Cal x) throws Exception {
-        if (TimeTree.is(x)) return store(st, x, TimeTree.events(st.ctx, x));
+        if (TimeTree.is(x)) synchronized (TimeTree.LOCK) { TimeTree.push(st.ctx, st); return store(st, x, TimeTree.events(st.ctx, x)); } // erst senden, dann holen
         String t = Net.get(x.url.trim().replaceFirst("(?i)^webcals?://", "https://"));
         if (!t.contains("BEGIN:VCALENDAR")) throw new java.io.IOException("Unter dieser Adresse liegt kein Kalender");
         return store(st, x, Ics.parse(t));

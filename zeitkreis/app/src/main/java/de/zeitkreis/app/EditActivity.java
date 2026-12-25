@@ -206,7 +206,7 @@ public class EditActivity extends Base {
             Ui.toggle(c, "Anpinnen", e.memo ? "Steht oben in der Liste" : "Steht oben und zeigt einen Countdown", e.pin, on -> e.pin = on);
         }
         Cal sub = st.cal(e.cal);
-        if (sub != null && sub.sub()) fields.addView(Ui.tv(this, "Deine Änderungen gelten in Zeitkreis und bleiben beim Abgleich erhalten. " + (TimeTree.is(sub) ? "In TimeTree" : "In der Quelle") + " ändert sich nichts.", 14, Ui.onBg(this)), Ui.lp(this, -1, -2, 22, 6, 22, 0));
+        if (sub != null && sub.sub()) fields.addView(Ui.tv(this, TimeTree.writes(this, sub) ? "Änderungen gehen auch an TimeTree, alle Mitglieder dort sehen sie. Bilder, eigene Farbe und Anpinnen bleiben in Zeitkreis." : "Deine Änderungen gelten in Zeitkreis und bleiben beim Abgleich erhalten. " + (TimeTree.is(sub) ? "In TimeTree" : "In der Quelle") + " ändert sich nichts.", 14, Ui.onBg(this)), Ui.lp(this, -1, -2, 22, 6, 22, 0));
         if (!e.memo) {
             Ui.header(this, fields, "Erinnerungen");
             c = Ui.card(this, fields);
@@ -218,6 +218,7 @@ public class EditActivity extends Base {
         List<String> id = new ArrayList<>(), n = new ArrayList<>();
         Cal own = st.cal(e.cal);
         if (own != null && own.sub()) { id.add(own.id); n.add(own.emoji + "  " + own.name); }
+        if (!e.memo && TimeTree.on(this)) for (Cal c : TimeTree.cals(st)) if (TimeTree.writes(this, c) && !id.contains(c.id)) { id.add(c.id); n.add(c.emoji + "  " + c.name + " (TimeTree)"); }
         for (Cal c : st.writable()) { id.add(c.id); n.add(c.emoji + "  " + c.name + (c.shared() ? " (gemeinsam)" : "")); }
         if (!e.memo && (fresh || dev != 0) && Device.canWrite(this)) for (Device.DCal d : Device.calendars(this)) if (d.write) { id.add("dev:" + d.id); n.add("📱  " + d.name + (d.account.equals(d.name) ? "" : "\n" + d.account)); }
         Ui.choose(this, "Kalender", n, id.indexOf(e.cal), k -> { e.cal = id.get(k); fields(); });
@@ -271,6 +272,7 @@ public class EditActivity extends Base {
     }
     private static int num(EditText t) { try { return Math.min(999, Integer.parseInt(t.getText().toString().trim())); } catch (NumberFormatException x) { return 0; } }
 
+    private boolean moveOk;
     private void save() {
         if (loading > 0) { Ui.toast(this, "Einen Moment, das Bild wird noch geladen"); return; }
         if (quick != null && title.length() == 0 && quick.length() > 0) understand();
@@ -284,6 +286,8 @@ public class EditActivity extends Base {
             try { if (dev != 0) Device.update(this, dev, c, e); else Device.insert(this, c, e); } catch (RuntimeException x) { Ui.toast(this, "Dieser Kalender hat die Änderung nicht angenommen"); return; }
             st.changed(); finish(); return;
         }
+        Cal from = fresh || dev != 0 ? null : st.cal(getIntent().getStringExtra("cal"));
+        if (!moveOk && from != null && !from.id.equals(e.cal) && TimeTree.writes(this, from)) { Ui.confirm(this, "Aus TimeTree herausnehmen?", "„" + e.title + "“ verschwindet dann in TimeTree bei allen Mitgliedern und steht nur noch im neuen Kalender.", "Verschieben", () -> { moveOk = true; save(); }); return; }
         S.put("lastCal", e.cal);
         if (dev != 0) { e.id = UUID.randomUUID().toString(); e.byName = ""; e.by = ""; st.save(e); Device.delete(this, dev); finish(); return; }
         Ev old = fresh ? null : st.event(getIntent().getStringExtra("cal"), e.id);

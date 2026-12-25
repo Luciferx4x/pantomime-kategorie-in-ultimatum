@@ -60,16 +60,59 @@ final class Updater {
     static boolean allowed(Context c) { return Build.VERSION.SDK_INT < 26 || c.getPackageManager().canRequestPackageInstalls(); }
     static void askPermission(Activity a) { if (Build.VERSION.SDK_INT >= 26) a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName()))); }
 
-    /** Hintergrund: höchstens einmal am Tag. */
+    /** Ab Android 12 geht es ohne Nachfrage, wenn Zeitkreis sich schon einmal selbst installiert hat. */
+    static boolean silent(Context c) {
+        if (Build.VERSION.SDK_INT < 31 || !allowed(c) || S.on("tmp_updLoud", false)) return false;
+        try { return c.getPackageName().equals(c.getPackageManager().getInstallSourceInfo(c.getPackageName()).getInstallingPackageName()); } catch (android.content.pm.PackageManager.NameNotFoundException e) { return false; }
+    }
+    static String how(Context c) { return !allowed(c) ? "Braucht unten einmal deine Erlaubnis" : silent(c) ? "Läuft von selbst, sobald du die App verlässt" : Build.VERSION.SDK_INT >= 31 ? "Beim nächsten Update tippst du einmal auf „Installieren“, danach geht es von selbst" : "Android fragt bei jedem Update einmal nach"; }
+
+    private static volatile Info ready;
+    private static boolean busy;
+    private static boolean due(long hours) { return S.on("autoUpdate", true) && !source().isEmpty() && System.currentTimeMillis() - S.p.getLong("tmp_upd", 0) > hours * 3600000L; }
+    /** Merkt sich nur geglückte Prüfungen; ohne Netz geht es beim nächsten Mal weiter. */
+    private static Info look() throws Exception { Info i = check(); S.p.edit().putLong("tmp_upd", System.currentTimeMillis()).apply(); ready = i; return i; }
+    /** Je Version höchstens einmal am Tag nachfragen. */
+    private static boolean ask(Info i, String key) { String k = i.code + "@" + java.time.LocalDate.now(); if (S.p.getString(key, "").equals(k)) return false; S.p.edit().putString(key, k).apply(); return true; }
+
+    /** App geöffnet: nachsehen. Muss Android erst fragen, dann gleich hier, sonst still beim Verlassen. */
+    static void opened(MainActivity a) {
+        if (ready == null && !due(3) || !S.on("autoUpdate", true)) return;
+        Net.bg.execute(() -> {
+            Info i = ready;
+            try { if (i == null) i = look(); } catch (Exception e) { return; }
+            Info f = i;
+            if (f == null || silent(a)) return;
+            a.runOnUiThread(() -> {
+                if (a.isFinishing() || App.visible == 0 || !a.hasWindowFocus() || !ask(f, "tmp_updAsk")) return;
+                String t = f.notes.isEmpty() ? "Deine Termine bleiben erhalten." : f.notes;
+                if (!allowed(a)) Ui.confirm(a, "Version " + f.name + " ist da", t + "\n\nDamit Zeitkreis sich selbst aktualisieren darf, schalte auf der nächsten Seite „Installation erlauben“ ein.", "Weiter", () -> { S.p.edit().remove("tmp_updAsk").apply(); askPermission(a); });
+                else Ui.confirm(a, "Version " + f.name + " ist da", t, "Installieren", () -> { Ui.toast(a, "Update wird geladen ..."); Net.bg.execute(() -> run(a.getApplicationContext(), f, true)); });
+            });
+        });
+    }
+    /** App verlassen: jetzt stört ein stilles Update niemanden. */
+    static void left(Context c) {
+        if (ready == null || !S.on("autoUpdate", true) || !silent(c)) return;
+        new Handler(Looper.getMainLooper()).postDelayed(() -> { Info i = ready; if (App.visible == 0 && i != null) Net.bg.execute(() -> { if (App.visible == 0) run(c, i, false); }); }, 4000);
+    }
+    private static void run(Context c, Info i, boolean say) {
+        synchronized (Updater.class) { if (busy) return; busy = true; }
+        try { install(c, i); } catch (Exception e) { if (say) new Handler(Looper.getMainLooper()).post(() -> android.widget.Toast.makeText(c, "Update nicht möglich: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show()); }
+        finally { synchronized (Updater.class) { busy = false; } }
+    }
+
+    /** Hintergrund, alle paar Stunden. */
     static void daily(Context c) {
         if (App.visible > 0) return; // nicht installieren, während jemand die App benutzt
-        if (!S.on("autoUpdate", true) || source().isEmpty() || System.currentTimeMillis() - S.p.getLong("tmp_upd", 0) < 20 * 3600000L) return;
-        S.p.edit().putLong("tmp_upd", System.currentTimeMillis()).apply();
+        if (ready == null && !due(6) || !S.on("autoUpdate", true)) return;
         try {
-            Info i = check();
+            Info i = ready != null ? ready : look();
             if (i == null) return;
-            if (allowed(c)) install(c, i);
-            else Rem.notify(c, 7, Rem.CH_SHARED, "Update " + i.name + " ist da", "Tippen und unter „Mehr“ installieren", null, 0);
+            if (silent(c)) run(c, i, false);
+            else if (!ask(i, "tmp_updNote")) return;
+            else if (allowed(c)) run(c, i, false);
+            else Rem.notify(c, 7, Rem.CH_SHARED, "Update " + i.name + " ist da", "Tippen und einmal „Installation erlauben“ einschalten. Danach geht es automatisch.", null, 0);
         } catch (Exception ignored) { }
     }
 }

@@ -232,8 +232,16 @@ public class SettingsActivity extends Base {
         }
         long last = 0; for (Cal x : t) last = Math.max(last, x.fetched);
         Ui.item(c, "TimeTree verbunden ✓", t.size() + " Kalender" + (last == 0 ? "" : " · zuletzt " + android.text.format.DateUtils.getRelativeTimeSpanString(last)), null, null);
-        Ui.item(c, "Jetzt aus TimeTree holen", "Sonst automatisch, so oft wie die Abos", null, () -> loadTimeTree());
-        Ui.item(c, "Von TimeTree abmelden", null, null, () -> Ui.confirm(this, "Abmelden?", "Die TimeTree-Kalender verschwinden aus Zeitkreis. In TimeTree ändert sich nichts.", "Abmelden", () -> { TimeTree.logout(this, st); show(); }));
+        Ui.toggle(c, "Änderungen an TimeTree senden", "Gilt dort für alle Mitglieder des Kalenders", S.on("ttWrite", true), on -> { S.put("ttWrite", on); if (on) TimeTree.pushSoon(this); show(); });
+        int wait = TimeTree.waiting(st).size(); List<Ev> held = TimeTree.held(st);
+        if (wait > 0 || !TimeTree.problem.isEmpty()) Ui.item(c, wait > 0 ? wait + (wait == 1 ? " Änderung wartet" : " Änderungen warten") : "Letzte Meldung", TimeTree.problem.isEmpty() ? "Wird gesendet, sobald Internet da ist" : TimeTree.problem, null, null);
+        if (!held.isEmpty() && S.on("ttWrite", true)) Ui.item(c, "Frühere Änderungen senden", held.size() + (held.size() == 1 ? " Termin wurde" : " Termine wurden") + " bisher nur in Zeitkreis geändert oder gelöscht", null, () -> {
+            StringBuilder b = new StringBuilder(); int q = 0;
+            for (Ev x : held) { if (q++ == 12) { b.append("\n... und ").append(held.size() - 12).append(" weitere"); break; } String q1 = x.title; if (x.del) try { q1 = "Löschen: " + new JSONObject(x.orig).optString("t"); } catch (JSONException ignored) { } b.append(b.length() > 0 ? "\n" : "").append("• ").append(q1); }
+            Ui.confirm(this, "An TimeTree senden?", b + "\n\nDas gilt dort für alle Mitglieder.", "Senden", () -> { for (Ev x : held) st.setPush(x, true); TimeTree.pushSoon(this); show(); });
+        });
+        Ui.item(c, "Jetzt mit TimeTree abgleichen", "Sonst automatisch, so oft wie die Abos", null, () -> loadTimeTree());
+        Ui.item(c, "Von TimeTree abmelden", null, null, () -> Ui.confirm(this, "Abmelden?", "Die TimeTree-Kalender verschwinden aus Zeitkreis, auch noch nicht gesendete Änderungen. In TimeTree bleibt alles.", "Abmelden", () -> { TimeTree.logout(this, st); show(); }));
     }
     private void loadTimeTree() {
         Ui.toast(this, "TimeTree wird geladen ...");
@@ -255,7 +263,7 @@ public class SettingsActivity extends Base {
         m.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         p.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD); p.setTypeface(m.getTypeface());
         s.box.addView(m, Ui.lp(this, -1, -2, 16, 0, 16, 10)); s.box.addView(p, Ui.lp(this, -1, -2, 16, 0, 16, 10));
-        s.box.addView(Ui.tv(this, "Dein Passwort geht direkt an TimeTree und wird nicht gespeichert. Du kannst die Termine in Zeitkreis ändern, in TimeTree ändert sich dadurch nichts.\n\nDas ist kein offizieller Weg: TimeTree kann ihn abschalten oder Konten einschränken.\n\nDu meldest dich sonst mit Google, Apple oder Facebook an? Dann lege in TimeTree zuerst E-Mail und Passwort fest.", 14, Ui.sub(this)), Ui.lp(this, -1, -2, 20, 0, 20, 12));
+        s.box.addView(Ui.tv(this, "Dein Passwort geht direkt an TimeTree und wird nicht gespeichert. Änderst oder löschst du hier Termine, gilt das auch in TimeTree für alle Mitglieder. Das lässt sich danach ausschalten.\n\nDas ist kein offizieller Weg: TimeTree kann ihn abschalten oder Konten einschränken.\n\nDu meldest dich sonst mit Google, Apple oder Facebook an? Dann lege in TimeTree zuerst E-Mail und Passwort fest.", 14, Ui.sub(this)), Ui.lp(this, -1, -2, 20, 0, 20, 12));
         s.box.addView(Ui.button(this, "Anmelden", true, () -> {
             String a = m.getText().toString().trim(), b = p.getText().toString();
             if (a.isEmpty() || b.isEmpty()) { Ui.toast(this, "Bitte E-Mail und Passwort eingeben"); return; }
@@ -323,11 +331,11 @@ public class SettingsActivity extends Base {
         boolean set = !Updater.source().isEmpty();
         Ui.item(c, "Zeitkreis " + BuildConfig.VERSION_NAME, updState.isEmpty() ? null : updState, null, null);
         Ui.item(c, "Update-Server", set ? Updater.source() : "Noch nicht eingetragen", null, () -> Ui.ask(this, "Update-Server", "name/repo oder https://.../version.json", Updater.source(), t -> { S.put("updateUrl", t); show(); }));
-        Ui.toggle(c, "Automatisch aktualisieren", "Prüft täglich im Hintergrund", S.on("autoUpdate", true), on -> S.put("autoUpdate", on));
+        Ui.toggle(c, "Automatisch aktualisieren", Updater.how(this), S.on("autoUpdate", true), on -> S.put("autoUpdate", on));
         if (!Updater.allowed(this)) Ui.item(c, "Installation erlauben", "Android fragt einmal nach, damit Zeitkreis sich selbst aktualisieren darf", null, () -> Updater.askPermission(this));
         if (set) l.addView(Ui.button(this, "Jetzt nach Updates suchen", true, () -> { updState = "Suche ..."; show(); Net.bg.execute(() -> { String r; Updater.Info i = null; try { i = Updater.check(); r = i == null ? "Du hast die neueste Version" : "Version " + i.name + " ist da"; } catch (Exception e) { r = "Nicht möglich: " + e.getMessage(); } Updater.Info f = i; updState = r; runOnUiThread(() -> { if (isFinishing()) return; show(); if (f != null) Ui.confirm(this, "Update auf " + f.name, f.notes.isEmpty() ? "Deine Termine bleiben erhalten." : f.notes, "Installieren", () -> { if (!Updater.allowed(this)) { Updater.askPermission(this); return; } Ui.toast(this, "Update wird geladen ..."); Net.bg.execute(() -> { try { Updater.install(this, f); } catch (Exception e) { Ui.toast(this, "Update nicht möglich: " + e.getMessage()); } }); }); }); }); }), Ui.lp(this, -1, -2, 14, 10, 14, 0));
         c = Ui.card(this, l);
-        Ui.item(c, "Datenschutz", "Was das Handy verlässt", null, () -> Ui.info(this, "Datenschutz", "Zeitkreis hat keine Werbung und keine Statistik. Private Termine bleiben auf dem Handy.\n\nGemeinsame Kalender laufen verschlüsselt über öffentliche MQTT-Vermittler. Diese sehen deine IP-Adresse, aber keine Inhalte. Bilder in gemeinsamen Kalendern gehen denselben Weg, verkleinert und ohne Aufnahmeort. Sie sind kostenlos und ohne Garantie, darum behält jedes Handy immer den vollen Kalender.\n\nFür Wetter, Ortssuche und Events werden der gewählte Ort und deine IP-Adresse an Open-Meteo, Mobilizon und, falls eingerichtet, Ticketmaster übertragen. OpenLigaDB, stadt-koeln.de und berlin.de sehen nur deine IP-Adresse. Feiertage und Ferien kommen von Nager.Date und OpenHolidays.\n\nMeldest du dich bei TimeTree an, gehen E-Mail und Passwort einmal direkt dorthin. Gespeichert wird nur die Sitzung auf diesem Handy."));
-        Ui.item(c, "Quellen", "Open-Meteo, OpenHolidays, Nager.Date, Mobilizon, OpenLigaDB, Offene Daten Köln, Berlin.de, Eclipse Paho. TimeTree-Ablauf nach dem Projekt TimeTree Exporter. Zeitkreis gehört nicht zu TimeTree", null, null);
+        Ui.item(c, "Datenschutz", "Was das Handy verlässt", null, () -> Ui.info(this, "Datenschutz", "Zeitkreis hat keine Werbung und keine Statistik. Private Termine bleiben auf dem Handy.\n\nGemeinsame Kalender laufen verschlüsselt über öffentliche MQTT-Vermittler. Diese sehen deine IP-Adresse, aber keine Inhalte. Bilder in gemeinsamen Kalendern gehen denselben Weg, verkleinert und ohne Aufnahmeort. Sie sind kostenlos und ohne Garantie, darum behält jedes Handy immer den vollen Kalender.\n\nFür Wetter, Ortssuche und Events werden der gewählte Ort und deine IP-Adresse an Open-Meteo, Mobilizon und, falls eingerichtet, Ticketmaster übertragen. OpenLigaDB, stadt-koeln.de und berlin.de sehen nur deine IP-Adresse. Feiertage und Ferien kommen von Nager.Date und OpenHolidays.\n\nMeldest du dich bei TimeTree an, gehen E-Mail und Passwort einmal direkt dorthin. Gespeichert wird nur die Sitzung auf diesem Handy. Änderst du TimeTree-Termine, werden sie dorthin gesendet."));
+        Ui.item(c, "Quellen", "Open-Meteo, OpenHolidays, Nager.Date, Mobilizon, OpenLigaDB, Offene Daten Köln, Berlin.de, Eclipse Paho. TimeTree-Ablauf nach den Projekten TimeTree Exporter, TimeTree-MCP und timetree-mcp. Zeitkreis gehört nicht zu TimeTree", null, null);
     }
 }

@@ -58,6 +58,7 @@ public class EventActivity extends Base {
         if (!o.info.isEmpty() && o.src != Occ.DISCOVER) { Ui.divider(c); TextView t = Ui.pad(Ui.tv(this, o.info, 15.5f, Ui.text(this)), 16, 12); t.setTextIsSelectable(true); t.setAutoLinkMask(android.text.util.Linkify.WEB_URLS | android.text.util.Linkify.PHONE_NUMBERS); t.setText(o.info); c.addView(t); }
         if (e != null && !e.pics.isEmpty()) c.addView(Pics.strip(this, e.pics, cal != null && cal.shared(), n -> startActivity(PicActivity.intent(this, e.pics, n)), null), Ui.lp(this, -1, -2, 16, 4, 16, 14));
         if (e != null && !e.rem.isEmpty()) { StringBuilder s = new StringBuilder(); for (int m : e.rem) s.append(s.length() > 0 ? ", " : "").append(Fmt.rem(m)); Ui.item(c, "Erinnerung", s.toString(), null, null); }
+        if (e != null && e.push) Ui.item(c, "Wird noch an TimeTree gesendet", TimeTree.problem.isEmpty() ? null : TimeTree.problem, null, null);
         if (cal != null) Ui.item(c, cal.emoji + "  " + cal.name, e.byName.isEmpty() ? null : "Eingetragen von " + e.byName, null, null);
 
         if (e != null && cal != null && cal.shared() && !memo) {
@@ -130,8 +131,8 @@ public class EventActivity extends Base {
     private void delete() {
         if (o.src == Occ.DEVICE) { Ui.confirm(this, "Termin löschen?", "Er wird auch in der App gelöscht, aus der er stammt. Bei einer Serie sind das alle Termine.", "Löschen", () -> { Device.delete(this, o.devId); st.changed(); finish(); }); return; }
         Ev e = o.ev;
-        if (e.rrule.isEmpty()) { Cal c = st.cal(e.cal); Ui.confirm(this, "Löschen?", c != null && c.shared() ? "„" + e.title + "“ verschwindet bei allen Mitgliedern." : "„" + e.title + "“ wird gelöscht.", "Löschen", () -> { st.listen(this, false); st.delete(e); finish(); }); return; }
-        Ui.choose(this, "Serie löschen", Arrays.asList("Nur diesen Termin", "Diesen und alle folgenden", "Ganze Serie"), -1, k -> {
+        if (e.rrule.isEmpty()) { Cal c = st.cal(e.cal); Ui.confirm(this, "Löschen?", c != null && c.shared() ? "„" + e.title + "“ verschwindet bei allen Mitgliedern." : TimeTree.writes(this, c) && !e.orig.equals("-") ? "„" + e.title + "“ wird auch in TimeTree gelöscht, bei allen Mitgliedern." : "„" + e.title + "“ wird gelöscht.", "Löschen", () -> { st.listen(this, false); st.delete(e); finish(); }); return; }
+        Ui.choose(this, TimeTree.writes(this, st.cal(e.cal)) ? "Serie löschen, auch in TimeTree" : "Serie löschen", Arrays.asList("Nur diesen Termin", "Diesen und alle folgenden", "Ganze Serie"), -1, k -> {
             st.listen(this, false);
             Ev n = e.copy();
             if (k == 0) { n.ex.add(o.start); st.save(n); } else if (k == 1 && o.start > e.start) { n.rrule = Recur.endBefore(e.rrule, o.start); st.save(n); } else st.delete(e);
