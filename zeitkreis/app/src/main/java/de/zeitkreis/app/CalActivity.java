@@ -63,7 +63,7 @@ public class CalActivity extends Base {
         if (c.shared()) {
             Ui.header(this, l, "Mitglieder");
             k = Ui.card(this, l);
-            Ui.item(k, S.myName(), "Du", Ui.dot(this, S.num("myColor", Ui.accent()), 16), () -> SettingsActivity.open(this, "remind"));
+            Ui.item(k, S.myName(), "Du", Ui.dot(this, S.num("myColor", Ui.accent()), 16), () -> SettingsActivity.open(this, "me"));
             for (String m : c.members.values()) { String[] v = m.split("\t"); if (v.length > 2) Ui.item(k, v[0], "Zuletzt abgeglichen " + Fmt.ago(Long.parseLong(v[2])), Ui.dot(this, Integer.parseInt(v[1]), 16), null); }
             if (c.upd == 0) Ui.item(k, "Warte auf die anderen ...", "Der Kalender füllt sich, sobald dieses Handy online ist. Abgleich: " + Sync.get(this).status, null, null);
             l.addView(Ui.button(this, "Leute einladen", true, this::invite), Ui.lp(this, -1, -2, 14, 10, 14, 0));

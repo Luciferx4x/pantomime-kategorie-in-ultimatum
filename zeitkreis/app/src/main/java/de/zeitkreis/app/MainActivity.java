@@ -469,6 +469,8 @@ public class MainActivity extends Base {
         FrameLayout[] f = new FrameLayout[1];
         LinearLayout l = scroll(f);
         LinearLayout c = Ui.card(this, l);
+        Ui.item(c, "👤  " + S.myName(), "Benutzername und Farbe ändern", Ui.dot(this, S.num("myColor", 0xFF5B6CFF), 24), () -> SettingsActivity.open(this, "me"));
+        c = Ui.card(this, l);
         Ui.item(c, "Kalender und Mitglieder", "Anlegen, teilen, beitreten, abonnieren", null, () -> go(CalsActivity.class));
         Ui.item(c, "Freie Zeiten finden", "Lücken in allen sichtbaren Kalendern", null, () -> go(FreeActivity.class));
         c = Ui.card(this, l);

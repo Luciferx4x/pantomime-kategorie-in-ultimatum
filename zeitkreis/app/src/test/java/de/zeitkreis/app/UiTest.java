@@ -110,6 +110,19 @@ public class UiTest {
         click(a.root.getChildAt(a.root.getChildCount() - 1), "Kalender"); click(r, "Kalender ein- und ausblenden"); shot(dialog(), "11-filter"); assertNotNull(find(dialog(), "Familie"));
     }
 
+    /** Benutzername ändern: oben unter Mehr, gilt auch für Früheres und nur für einen selbst. */
+    @Test public void userName() throws Exception {
+        MainActivity m = open(MainActivity.class, null); click(m.root.getChildAt(m.root.getChildCount() - 1), "Mehr"); shot(m.root, "49-mehr"); click(m.root, "Benutzername und Farbe ändern");
+        assertEquals("me", shadowOf(m).getNextStartedActivity().getStringExtra("s"));
+        Ev.Note n = new Ev.Note(); n.id = "2"; n.by = S.myId(); n.name = "Anna"; n.text = "Bin dabei"; n.at = 5; grill.comments.add(n); st.save(grill);
+        SettingsActivity a = open(SettingsActivity.class, new Intent().putExtra("s", "me")); shot(a.root, "50-profil");
+        click(a.root, "Benutzername"); ((EditText) edit(dialog())).setText("  "); click(dialog(), "Übernehmen"); assertEquals("leer gilt nicht", "Anna", S.myName());
+        click(a.root, "Benutzername"); ((EditText) edit(dialog())).setText(" Anna\tMaria "); click(dialog(), "Übernehmen"); assertEquals("Anna Maria", S.myName()); assertNotNull(find(a.root, "Anna Maria"));
+        EventActivity e = open(EventActivity.class, EventActivity.intent(app, grill, 0)); assertNotNull(find(e.root, "Eingetragen von Anna Maria")); assertNotNull(find(e.root, "Anna Maria · ")); assertNotNull(find(e.root, "Ben · "));
+        Cal c = st.cal(fam); c.members.put("b", "Benni\t1\t1"); assertEquals("Benni", Cal.who(c, "b", "Ben")); assertEquals("Weg", Cal.who(c, "z", "Weg"));
+    }
+    static View edit(View v) { if (v instanceof EditText) return v; if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { View r = edit(((ViewGroup) v).getChildAt(i)); if (r != null) return r; } return null; }
+
     /** Der Update-Hinweis steht über dem Kalender und verdeckt nichts. */
     @Test public void updateBanner() throws Exception {
         Updater.Info i = new Updater.Info(); i.code = 99; i.name = "9.9"; i.url = "https://127.0.0.1:1/x.apk"; i.sha = "00"; i.notes = "Preise bei allen Veranstaltungen, Update-Hinweis oben in der App";
@@ -257,7 +270,7 @@ public class UiTest {
 
     @Test public void settingsAndThemes() throws Exception {
         int i = 20;
-        for (String s : new String[]{"look", "view", "online", "remind", "compat", "widgets", "backup", "update"}) shot(open(SettingsActivity.class, new Intent().putExtra("s", s)).root, i++ + "-" + s);
+        for (String s : new String[]{"look", "me", "view", "online", "remind", "compat", "widgets", "backup", "update"}) shot(open(SettingsActivity.class, new Intent().putExtra("s", s)).root, i++ + "-" + s);
         shot(open(CalsActivity.class, null).root, "30-kalender");
         CalActivity c = open(CalActivity.class, new Intent().putExtra("cal", fam)); shot(c.root, "31-familie"); click(c.root, "Leute einladen"); shot(dialog(), "32-einladen"); assertNotNull(find(dialog(), Sync.code(st.cal(fam).key).substring(20)));
         shot(open(FreeActivity.class, null).root, "33-frei"); shot(open(WelcomeActivity.class, null).root, "34-start");

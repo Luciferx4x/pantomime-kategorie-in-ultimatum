@@ -61,7 +61,7 @@ public class EventActivity extends Base {
         if (e != null && !e.pics.isEmpty()) c.addView(Pics.strip(this, e.pics, cal != null && cal.shared(), n -> startActivity(PicActivity.intent(this, e.pics, n)), null), Ui.lp(this, -1, -2, 16, 4, 16, 14));
         if (e != null && !e.rem.isEmpty()) { StringBuilder s = new StringBuilder(); for (int m : e.rem) s.append(s.length() > 0 ? ", " : "").append(Fmt.rem(m)); Ui.item(c, "Erinnerung", s.toString(), null, null); }
         if (e != null && e.push) Ui.item(c, "Wird noch an TimeTree gesendet", TimeTree.problem.isEmpty() ? null : TimeTree.problem, null, null);
-        if (cal != null) Ui.item(c, cal.emoji + "  " + cal.name, e.byName.isEmpty() ? null : "Eingetragen von " + e.byName, null, null);
+        if (cal != null) Ui.item(c, cal.emoji + "  " + cal.name, e.byName.isEmpty() ? null : "Eingetragen von " + Cal.who(cal, e.by, e.byName), null, null);
 
         if (e != null && cal != null && cal.shared() && !memo) {
             Ui.header(this, l, "Wer kommt?");
@@ -74,12 +74,12 @@ public class EventActivity extends Base {
                 t.setTextSize(13.5f); t.setPadding(2, 0, 2, 0); r.addView(t, p);
             }
             g.addView(r);
-            for (Map.Entry<String, String> x : e.going.entrySet()) { String[] v = x.getValue().split("\t"); if (v.length > 1) Ui.item(g, v[1], null, Ui.tv(this, v[0].equals("ja") ? "👍" : v[0].equals("nein") ? "👎" : "🤔", 18, Ui.text(this)), null); }
+            for (Map.Entry<String, String> x : e.going.entrySet()) { String[] v = x.getValue().split("\t"); if (v.length > 1) Ui.item(g, Cal.who(cal, x.getKey(), v[1]), null, Ui.tv(this, v[0].equals("ja") ? "👍" : v[0].equals("nein") ? "👎" : "🤔", 18, Ui.text(this)), null); }
         }
         if (e != null) {
             Ui.header(this, l, cal != null && cal.shared() ? "Kommentare" : "Notizen dazu");
             LinearLayout g = Ui.card(this, l);
-            for (Ev.Note n : e.comments) Ui.item(g, n.text, n.name + " · " + Fmt.ago(n.at), null, null);
+            for (Ev.Note n : e.comments) Ui.item(g, n.text, Cal.who(cal, n.by, n.name) + " · " + Fmt.ago(n.at), null, null);
             LinearLayout r = Ui.pad(Ui.row(this), 12, 10);
             EditText in = Ui.input(this, "Schreib etwas ...", "", true);
             r.addView(in, Ui.lp(0, -2, 1));

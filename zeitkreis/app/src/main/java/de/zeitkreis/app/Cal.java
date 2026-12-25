@@ -10,6 +10,13 @@ final class Cal {
     boolean visible = true, notify = true;
     long upd, fetched;
     /** Geräte-ID -> Name + Tab + Farbe + Tab + zuletzt gesehen */
+    /** Heutiger Name zu einer Geräte-ID. Alte Termine und Kommentare tragen noch den Namen von damals. */
+    static String who(Cal c, String id, String then) {
+        if (id.isEmpty()) return then;
+        if (id.equals(S.myId())) return S.myName();
+        String m = c == null ? null : c.members.get(id), n = m == null ? "" : m.split("\t")[0];
+        return n.isEmpty() ? then : n;
+    }
     final java.util.concurrent.ConcurrentSkipListMap<String, String> members = new java.util.concurrent.ConcurrentSkipListMap<>();
 
     boolean shared() { return !key.isEmpty(); }

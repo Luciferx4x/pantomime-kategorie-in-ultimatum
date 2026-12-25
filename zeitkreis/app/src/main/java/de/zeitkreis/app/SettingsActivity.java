@@ -58,7 +58,7 @@ public class SettingsActivity extends Base {
     private void colorItem(LinearLayout c, String title, String key, int def, boolean style) { Ui.item(c, title, null, Ui.dot(this, S.num(key, def), 24), () -> Ui.color(this, title, S.num(key, def), "Zurücksetzen", x -> { S.put(key, x == 0 ? def : x); st.changed(); if (style) restyle(); else show(); })); }
 
     private void show() {
-        switch (s) { case "view": view(); break; case "online": online(); break; case "remind": reminders(); break; case "compat": compat(); break; case "widgets": widgets(); break; case "backup": backup(); break; case "update": update(); break; default: look(); }
+        switch (s) { case "me": me(); break; case "view": view(); break; case "online": online(); break; case "remind": reminders(); break; case "compat": compat(); break; case "widgets": widgets(); break; case "backup": backup(); break; case "update": update(); break; default: look(); }
     }
 
     private static final Object[][] THEMES = {{"Standard", "system", 0xFF5B6CFF, "plain", 0, 0}, {"Morgenrot", "light", 0xFFE5484D, "gradient", 0xFFFFE3C2, 0xFFFFC2D4}, {"Ozean", "dark", 0xFF22B8CF, "gradient", 0xFF0B2A3C, 0xFF0D4A5E}, {"Wald", "light", 0xFF2F9E62, "gradient", 0xFFDDF3E0, 0xFFF4F6D8}, {"Flieder", "light", 0xFF8B5CF6, "gradient", 0xFFE9E0FF, 0xFFFBE4F6}, {"Mitternacht", "black", 0xFF8AA2FF, "plain", 0, 0}, {"Glut", "dark", 0xFFFF8A3D, "gradient", 0xFF2A1410, 0xFF4A1E1A}, {"Papier", "light", 0xFF1F2937, "color", 0xFFF3EDE2, 0}};
@@ -197,6 +197,19 @@ public class SettingsActivity extends Base {
         s.box.addView(Ui.button(a, "Webseite öffnen", false, () -> a.tryStart(new Intent(Intent.ACTION_VIEW, Uri.parse("https://developer-acct.ticketmaster.com/user/register")))), Ui.lp(a, -1, -2, 16, 0, 16, 4));
     }
 
+    private void me() {
+        LinearLayout l = page("Dein Profil"), c = Ui.card(this, l);
+        Ui.item(c, "Benutzername", S.myName(), null, () -> Ui.ask(this, "Benutzername", "Name", S.str("myName", ""), t -> {
+            String n = t.replaceAll("\\s+", " ").trim();
+            if (n.isEmpty()) { Ui.toast(this, "Der Name darf nicht leer sein"); return; }
+            S.put("myName", n.substring(0, n.offsetByCodePoints(0, Math.min(40, n.codePointCount(0, n.length()))))); profile();
+        }));
+        Ui.item(c, "Deine Farbe", null, Ui.dot(this, S.num("myColor", 0xFF5B6CFF), 24), () -> Ui.color(this, "Deine Farbe", S.num("myColor", 0xFF5B6CFF), "Zurücksetzen", x -> { S.put("myColor", x == 0 ? 0xFF5B6CFF : x); profile(); }));
+        TextView t = Ui.tv(this, "Name und Farbe sehen nur die Mitglieder deiner gemeinsamen Kalender. Der neue Name steht auch bei Terminen, Zusagen und Kommentaren, die du früher eingetragen hast.", 14, Ui.onBg(this)); t.setAlpha(.8f);
+        l.addView(t, Ui.lp(this, -1, -2, 24, 8, 24, 8));
+    }
+    private void profile() { Sync.get(this).profile(); st.changed(); show(); }
+
     private void reminders() {
         LinearLayout l = page("Erinnerungen"), c = Ui.card(this, l);
         int d = S.num("defRem", 30);
@@ -210,8 +223,6 @@ public class SettingsActivity extends Base {
         if (Build.VERSION.SDK_INT >= 23) Ui.item(c, "Akku-Einstellungen", "Kommen Erinnerungen zu spät (oft bei Xiaomi), hier Autostart und „Keine Beschränkung“ einschalten", null, () -> tryStart(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
         Ui.header(this, l, "In gemeinsamen Kalendern");
         c = Ui.card(this, l);
-        Ui.item(c, "Dein Name", S.myName(), null, () -> Ui.ask(this, "Dein Name", "Name", S.str("myName", ""), t -> { if (!t.isEmpty()) S.put("myName", t); show(); }));
-        colorItem(c, "Deine Farbe", "myColor", 0xFF5B6CFF, false);
         Ui.item(c, "Vermittler", S.str("broker", Sync.DEFAULT).equals(Sync.DEFAULT) ? "Öffentlich (HiveMQ und EMQX), Inhalte verschlüsselt" : S.str("broker", ""), null, () -> Ui.ask(this, "MQTT-Adresse", "ssl://mein-server:8883", S.str("broker", Sync.DEFAULT), t -> { S.put("broker", t.isEmpty() ? Sync.DEFAULT : t); Sync.get(this).restart(); show(); }));
     }
 

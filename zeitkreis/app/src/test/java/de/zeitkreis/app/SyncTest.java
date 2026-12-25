@@ -46,7 +46,9 @@ public class SyncTest {
 
         // Unbefugte Nachricht mit falschem Schlüssel und Müll ändern nichts
         b.publish(base + "X", Sync.seal(Sync.newKey(), o.toString()), 1, false); b.publish(base + "Y", new byte[]{1, 2, 3}, 1, false);
-        until("Stände gleich", () -> net.get(base + S.myId()).contains("Kino"));
+        // Neuer Benutzername kommt gleich bei den anderen an, zusammen mit dem gemeinsamen Stand
+        S.put("myName", "Annika"); Sync.get(app).profile();
+        until("neuer Name und gleicher Stand", () -> new JSONObject(net.get(base + S.myId())).getJSONObject("who").getString("n").equals("Annika") && net.get(base + S.myId()).contains("Kino"));
         Thread.sleep(1500); int q = count[0]; Thread.sleep(2500); assertEquals("keine Endlosschleife", q, count[0]);
         assertEquals(1, st.cal(c.id).members.size());
 

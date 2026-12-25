@@ -139,6 +139,9 @@ final class Sync {
     }
     private void publishAll(MqttAsyncClient m) { for (Cal c : Store.get(ctx).cals()) if (c.shared()) publish(c.id, m); }
 
+    /** Neuer Name oder neue Farbe: gleich an alle gemeinsamen Kalender. */
+    void profile() { for (Cal c : Store.get(ctx).cals()) if (c.shared()) publishSoon(c.id); }
+
     void publishSoon(String cal) {
         synchronized (soon) {
             ScheduledFuture<?> f = soon.get(cal);
@@ -204,11 +207,11 @@ final class Sync {
 
     private void report(Store st, Cal c, Ev old, Ev e) {
         String t = null;
-        if (old == null) { if (!e.del) t = e.byName + ": neu – " + e.title; }
+        if (old == null) { if (!e.del) t = Cal.who(c, e.by, e.byName) + ": neu – " + e.title; }
         else if (e.del && !old.del) t = "Gelöscht: " + old.title;
-        else if (!e.del && e.comments.size() > old.comments.size()) { Ev.Note n = e.comments.get(e.comments.size() - 1); if (!n.by.equals(S.myId())) t = n.name + " zu „" + e.title + "“: " + n.text; }
+        else if (!e.del && e.comments.size() > old.comments.size()) { Ev.Note n = e.comments.get(e.comments.size() - 1); if (!n.by.equals(S.myId())) t = Cal.who(c, n.by, n.name) + " zu „" + e.title + "“: " + n.text; }
         else if (!e.del && !e.going.equals(old.going)) {
-            for (Map.Entry<String, String> g : e.going.entrySet()) if (!g.getValue().equals(old.going.get(g.getKey())) && !g.getKey().equals(S.myId())) { String[] x = g.getValue().split("\t"); if (x.length > 1) t = x[1] + " zu „" + e.title + "“: " + x[0]; }
+            for (Map.Entry<String, String> g : e.going.entrySet()) if (!g.getValue().equals(old.going.get(g.getKey())) && !g.getKey().equals(S.myId())) { String[] x = g.getValue().split("\t"); if (x.length > 1) t = Cal.who(c, g.getKey(), x[1]) + " zu „" + e.title + "“: " + x[0]; }
         } else if (!e.del && e.upd > old.upd) t = "Geändert: " + e.title;
         if (t == null) return;
         Feed.add(st, c, e, t);
