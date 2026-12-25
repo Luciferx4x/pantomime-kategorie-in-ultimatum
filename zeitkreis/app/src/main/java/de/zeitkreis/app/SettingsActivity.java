@@ -150,7 +150,7 @@ public class SettingsActivity extends Base {
         List<JSONObject> cities = S.cities();
         for (JSONObject o : cities) Ui.item(c, o.optString("n"), o.optString("info"), Ui.icon(this, R.drawable.ic_close, "Entfernen", Ui.sub(this), () -> { cities.remove(o); S.cities(cities); show(); }), null);
         Ui.item(c, "Ort hinzufügen", null, null, () -> PlaceActivity.pick(this, o -> { cities.add(o); S.cities(cities); show(); Net.bg.execute(() -> { Discover.refresh(st); Weather.refresh(st); }); }));
-        slider(c, "Umkreis", "discKm", 30, 5, 150, " km", false);
+        slider(c, "Umkreis", "discKm", Discover.KM, 5, 150, " km", false);
         Ui.toggle(c, "Direkt im Kalender zeigen", null, S.on("discInCal", true), on -> { S.put("discInCal", on); st.changed(); });
         Ui.header(this, l, "Welche Events");
         c = Ui.card(this, l);
@@ -159,8 +159,9 @@ public class SettingsActivity extends Base {
         c = Ui.card(this, l);
         Set<String> off = S.set("discOff");
         boolean tm = !Discover.tmKey().isEmpty();
-        Ui.toggle(c, "Konzerte, Partys und Feste", "Offene Kalender von Städten und Regionen in Deutschland, gesammelt von destination.one. Gibt es in der Nähe wenig, wird bis 100 km weitergesucht", !off.contains(Discover.REGION), on -> S.toggle("discOff", Discover.REGION));
-        Ui.toggle(c, "Clubs und Kulturzentren", "Konzerte und Partys der alternativen Szene von radar.squat.net, zurzeit vor allem Berlin", !off.contains(Discover.RADAR), on -> S.toggle("discOff", Discover.RADAR));
+        Ui.toggle(c, "Clubs, Partys und Konzerte", "Programm von PRINZ und urbanite für 20 deutsche Großstädte und ihr Umland", !off.contains(Discover.CLUBS), on -> S.toggle("discOff", Discover.CLUBS));
+        Ui.toggle(c, "Feste und Kultur", "Offene Kalender von Städten und Regionen in Deutschland, gesammelt von destination.one", !off.contains(Discover.REGION), on -> S.toggle("discOff", Discover.REGION));
+        Ui.toggle(c, "Kulturzentren", "Konzerte und Partys der alternativen Szene von radar.squat.net, zurzeit vor allem Berlin", !off.contains(Discover.RADAR), on -> S.toggle("discOff", Discover.RADAR));
         Ui.item(c, "Ticketmaster" + (tm ? " ✓" : ""), tm ? "Konzerte, Shows, Theater und Sport sind eingeschaltet" : "Konzerte, Shows, Theater und Sport. Zusätzliche große Events. Den Schlüssel gibt es nur mit einer geschäftlichen E-Mail-Adresse", null, () -> ticketmaster(this, this::show));
         Ui.toggle(c, "Fußball und Eishockey", "Heimspiele in deinen Orten: 1. bis 3. Liga, Frauen-Bundesliga, DFB-Pokal, DEL und DEL2", !off.contains("Fußball"), on -> S.toggle("discOff", "Fußball"));
         Ui.toggle(c, "Stadtkalender", "Köln: Kultur und Konzerte der Stadt. Berlin: Straßenfeste und Weihnachtsmärkte", !off.contains("Stadtkalender"), on -> S.toggle("discOff", "Stadtkalender"));

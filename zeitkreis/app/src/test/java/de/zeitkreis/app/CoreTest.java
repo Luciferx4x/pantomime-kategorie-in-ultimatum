@@ -193,19 +193,34 @@ public class CoreTest {
         assertEquals("Clubnacht 2027-01-16T22:00 7;Jazz im Keller 2027-01-13T20:00 2;Jazz im Keller 2027-01-27T20:00 2;Kunst heute 2027-01-10T10:00 7r;Lichterfest 2027-01-20T10:00 8;", r.toString());
     }
 
-    /** Radar: Umkreis, Abgesagtes, Vergangenes, leere Antwort; weiter Entferntes nur bei wenig in der Nähe. */
+    /** Radar: Umkreis, Abgesagtes, Vergangenes, leere Antwort. */
     @Test public void radar() throws Exception {
         String soon = OffsetDateTime.now().plusDays(3).withNano(0).toString(), old = OffsetDateTime.now().minusDays(3).withNano(0).toString();
         String h = "\"%s\":{\"title\":\"%s\",\"event_status\":\"%s\",\"url\":\"https://radar.squat.net/en/node/%1$s\",\"date_time\":[{\"time_start\":\"%s\",\"time_end\":\"%4$s\"}],\"offline\":[{\"map\":{\"lat\":\"%s\",\"lon\":\"8.40\"},\"address\":{\"name_line\":\"Club\",\"thoroughfare\":\"Weg 1\",\"locality\":\"Karlsruhe\"}}]}";
         String s = "{\"result\":{" + String.join(",", String.format(h, "1", "Punkabend", "confirmed", soon, "49.01"), String.format(h, "2", "Weit", "confirmed", soon, "49.60"), String.format(h, "3", "Zu weit", "confirmed", soon, "52.50"), String.format(h, "4", "Abgesagt", "cancelled", soon, "49.01"), String.format(h, "5", "Alt", "confirmed", old, "49.01")) + "}}";
         List<Discover.Item> l = Discover.parseRadar(s, "MUSIC", "Karlsruhe", 49.01, 8.40, 30);
-        assertEquals(2, l.size());
+        assertEquals(1, l.size());
         Map<String, Discover.Item> m = new HashMap<>(); for (Discover.Item i : l) m.put(i.title, i);
-        assertEquals(0, m.get("Punkabend").far); assertEquals("konzert", m.get("Punkabend").cat); assertEquals("Club, Weg 1, Karlsruhe", m.get("Punkabend").place); assertEquals("https://radar.squat.net/de/node/1", m.get("Punkabend").url);
-        assertEquals(66, m.get("Weit").far); assertEquals(66, Discover.Item.of(m.get("Weit").json()).far);
+        assertEquals("konzert", m.get("Punkabend").cat); assertEquals("Club, Weg 1, Karlsruhe", m.get("Punkabend").place); assertEquals("https://radar.squat.net/de/node/1", m.get("Punkabend").url);
         assertTrue(Discover.parseRadar("{\"result\":[]}", "PARTY", "", 49, 8, 30).isEmpty());
         String nomap = "{\"result\":{\"9\":{\"title\":\"Kellerkonzert\",\"date_time\":[{\"time_start\":\"" + soon + "\"}],\"offline\":[{\"title\":\"Lunte Weisestr. 53  Berlin Germany\"}]}}}";
         assertEquals(1, Discover.parseRadar(nomap, "MUSIC", "Berlin", 52.5, 13.4, 30).size()); assertEquals(0, Discover.parseRadar(nomap, "MUSIC", "Köln", 50.9, 6.9, 30).size());
-        List<Discover.Item> n = new ArrayList<>(); for (int i = 0; i < 14; i++) n.add(m.get("Punkabend")); n.add(m.get("Weit")); assertFalse(Discover.enough(n)); n.add(m.get("Punkabend")); assertTrue(Discover.enough(n));
+    }
+
+    /** Übersichtsseiten von PRINZ und urbanite, wie sie am 25.12.2026 aussahen. */
+    @Test public void clubs() throws Exception {
+        String p = "<article id=\"event-teaser-%s\" class=\"card event_category-%s portal-leipzig\">%s<h3 class=\"h5 event-teaser-title x\">\n <a href=\"https://prinz.de/events/x/%s/\" class=\"y\">\n %s </a></h3><div class=\"small event-teaser-meta\" title=\"%s\"><span class=\"fw-bold\">\n %s </span></div></article>";
+        String s = String.format(p, 1, "party-nachtleben", "", "2026-12-26", "ElsterTanz &#8211; Party &amp; mehr", "Leipzig, ELSTERARTIG", "20:00") + String.format(p, 2, "konzerte-livemusik event_category-party-nachtleben", "", "2026-12-27", "Orden Ogan", "Torgau, Halle", "19:30")
+                + String.format(p, 3, "party-nachtleben", "Abgesagt", "2026-12-27", "Rave", "Leipzig, Club", "22:00") + String.format(p, 4, "party-nachtleben", "", "2026-12-27", "Salsa-Workshop", "Leipzig, Club", "11:00") + String.format(p, 5, "kinder-familie event_category-party-nachtleben", "", "2026-12-28", "Roller Disco", "Leipzig", "ganztägig")
+                + "<article id=\"event-teaser-6\" class=\"card event_category-party-nachtleben\"><div class=\"fs-6\">\n 26. </div><div class=\"fs-6\">\n 23:00 </div><h4 class=\"event-teaser-title\"><a href=\"https://www.urbanite.net/events/n39/2026-12-26/\" title=\"N39\">N39 NIGHTS</a></h4><div class=\"event-teaser-location\" title=\"Leipzig, Club N39\"></div></article>";
+        StringBuilder r = new StringBuilder();
+        for (Discover.Item i : Discover.parseClubs(s)) r.append(i.title).append('|').append(i.cat).append('|').append(i.city).append('|').append(i.place).append('|').append(Instant.ofEpochMilli(i.start).atZone(ZoneId.of("Europe/Berlin")).toLocalDateTime()).append('|').append((i.end - i.start) / 3600000).append(';');
+        assertEquals("ElsterTanz – Party & mehr|party|Leipzig|ELSTERARTIG, Leipzig|2026-12-26T20:00|6;Orden Ogan|konzert|Torgau|Halle, Torgau|2026-12-27T19:30|2;Roller Disco|fest|Leipzig|Leipzig|2026-12-28T10:00|8;N39 NIGHTS|party|Leipzig|Club N39, Leipzig|2026-12-26T23:00|6;", r.toString());
+        assertTrue(Discover.parseClubs("<html></html>").isEmpty());
+        assertEquals("leipzig", Discover.portal(51.38, 12.49, 15)[0]); assertEquals("halle", Discover.portal(51.48, 11.97, 15)[0]); assertNull(Discover.portal(51.51, 7.47, 15)); // Taucha, Halle, Dortmund
+        List<Discover.Item> l = new ArrayList<>();
+        for (int d = 0; d < 21; d++) for (String v : d % 7 == 0 ? new String[]{"Karaokebar", "Club"} : new String[]{"Karaokebar"}) { Discover.Item i = new Discover.Item(); i.title = "Abend " + d % 7; i.place = v; i.start = t(2027, 1, 2, 21, 0) + d * 86400000L; l.add(i); }
+        int bar = 0, club = 0; for (Discover.Item i : Discover.calm(l)) { if (i.place.equals("Club")) { club++; assertFalse(i.rep); } else { bar++; assertTrue(i.rep); } }
+        assertEquals(7, bar); assertEquals(3, club);
     }
 }

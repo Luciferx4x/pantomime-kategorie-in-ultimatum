@@ -62,9 +62,9 @@ public class LiveTest {
     /** Der ganze Weg wie in der App, auch für kleine Orte. */
     @Test public void reach() throws Exception {
         for (String q : System.getenv("ZK_ORTE").split(",")) {
-            S.cities(new ArrayList<>(Discover.search(q).subList(0, 1))); long t = System.currentTimeMillis(); Discover.refresh(st); Map<String, Integer> n = new TreeMap<>(), f = new TreeMap<>(); int far = 0, radar = 0;
-            for (Discover.Item i : Discover.cached(st)) { (i.far > 0 ? f : n).merge(i.cat, 1, Integer::sum); far = Math.max(far, i.far); if (i.src.equals(Discover.RADAR) && radar++ < 3) System.out.println("   RADAR " + q + " " + i.title + " | " + i.place + " | " + i.far); }
-            System.out.println("REICHWEITE " + q + " nah " + n + " weiter " + f + " bis " + far + " km, Radar " + radar + ", " + (System.currentTimeMillis() - t) / 1000 + " s " + Discover.error);
+            S.cities(new ArrayList<>(Discover.search(q).subList(0, 1))); long t = System.currentTimeMillis(); Discover.refresh(st); Map<String, Integer> n = new TreeMap<>(); int p = 0;
+            for (Discover.Item i : Discover.cached(st)) { n.merge(i.src + " " + i.cat, 1, Integer::sum); if (i.cat.equals("party") && p++ < 45) System.out.println("   " + Instant.ofEpochMilli(i.start).atZone(ZoneId.of("Europe/Berlin")).toLocalDateTime() + " " + i.title + " | " + i.place + (i.rep ? " (Serie)" : "")); }
+            System.out.println("REICHWEITE " + q + " " + n + ", " + (System.currentTimeMillis() - t) / 1000 + " s " + Discover.error);
         }
     }
 }

@@ -137,13 +137,13 @@ public class UiTest {
     static int count(View v, String d) { int n = v.getContentDescription() != null && v.getContentDescription().toString().matches(d) ? 1 : 0; if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) n += count(((ViewGroup) v).getChildAt(i), d); return n; }
 
     @Test public void eventFilter() throws Exception {
-        Discover.Item p = Discover.Item.of(new JSONObject().put("t", "Rheinpark-Party").put("c", "Köln").put("q", "Mobilizon").put("s", at(1, 21, 0)).put("e", at(1, 23, 0)).put("i", "2")), w = Discover.Item.of(new JSONObject().put("t", "Großer Weihnachtsmarkt").put("c", "Köln").put("q", "Stadtkalender").put("s", at(-5, 11, 0)).put("e", at(20, 23, 0)).put("i", "3")), k = Discover.cached(st).get(0), far = Discover.Item.of(p.json().put("t", "Clubnacht Karlsruhe").put("f", 58).put("i", "4"));
-        java.lang.reflect.Field f = Discover.class.getDeclaredField("mem"); f.setAccessible(true); f.set(null, new ArrayList<>(Arrays.asList(w, p, far, Discover.Item.of(k.json()))));
+        Discover.Item p = Discover.Item.of(new JSONObject().put("t", "Rheinpark-Party").put("c", "Köln").put("q", "Mobilizon").put("s", at(1, 21, 0)).put("e", at(1, 23, 0)).put("i", "2")), w = Discover.Item.of(new JSONObject().put("t", "Großer Weihnachtsmarkt").put("c", "Köln").put("q", "Stadtkalender").put("s", at(-5, 11, 0)).put("e", at(20, 23, 0)).put("i", "3")), k = Discover.cached(st).get(0);
+        java.lang.reflect.Field f = Discover.class.getDeclaredField("mem"); f.setAccessible(true); f.set(null, new ArrayList<>(Arrays.asList(w, p, Discover.Item.of(k.json()))));
         try {
             MainActivity a = open(MainActivity.class, null); click(a.root, "Entdecken"); shot(a.root, "45-kategorien");
             assertNotNull(find(a.root, "Rheinpark-Party")); assertNotNull(find(a.root, "Weihnachtskonzert")); assertNotNull(find(a.root, "Über mehrere Tage"));
             assertTrue(inCal("Rheinpark-Party")); assertFalse("Dauerhaftes nicht im Kalender", inCal("Großer Weihnachtsmarkt"));
-            assertNotNull(find(a.root, "Etwas weiter weg")); assertNotNull(find(a.root, "Clubnacht Karlsruhe")); assertFalse("Entferntes nicht im Kalender", inCal("Clubnacht Karlsruhe"));
+            assertNull(find(a.root, "Etwas weiter weg")); click(a.root, "🔎 Clubs in Köln"); assertEquals("https://www.google.com/search?q=Clubs%20in%20K%C3%B6ln", shadowOf(a).getNextStartedActivity().getDataString());
             click(a.root, "Partys: an"); assertNull(find(a.root, "Rheinpark-Party")); assertNotNull(find(a.root, "Weihnachtskonzert")); assertFalse(inCal("Rheinpark-Party")); assertTrue(inCal("Weihnachtskonzert"));
             click(a.root, "Konzerte: an"); click(a.root, "Feste und Kultur: an"); assertNotNull(find(a.root, "Alles ausgeblendet")); click(a.root, "Partys: aus"); assertNotNull(find(a.root, "Rheinpark-Party"));
         } finally { f.set(null, null); }
