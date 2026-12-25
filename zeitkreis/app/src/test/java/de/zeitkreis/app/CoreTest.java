@@ -192,4 +192,20 @@ public class CoreTest {
         for (Discover.Item i : Discover.parseRegion(s, now)) { r.append(i.title).append(' ').append(Instant.ofEpochMilli(i.start).atZone(ZoneId.of("Europe/Berlin")).toLocalDateTime()).append(' ').append((i.end - i.start) / 3600000).append(i.rep ? "r" : "").append(';'); assertEquals("Halle, Weg 1, Köln", i.place); assertEquals("https://www.x.de", i.url); assertEquals("CC BY-SA", i.lic); assertEquals(i.lic, Discover.Item.of(i.json()).lic); }
         assertEquals("Clubnacht 2027-01-16T22:00 7;Jazz im Keller 2027-01-13T20:00 2;Jazz im Keller 2027-01-27T20:00 2;Kunst heute 2027-01-10T10:00 7r;Lichterfest 2027-01-20T10:00 8;", r.toString());
     }
+
+    /** Radar: Umkreis, Abgesagtes, Vergangenes, leere Antwort; weiter Entferntes nur bei wenig in der Nähe. */
+    @Test public void radar() throws Exception {
+        String soon = OffsetDateTime.now().plusDays(3).withNano(0).toString(), old = OffsetDateTime.now().minusDays(3).withNano(0).toString();
+        String h = "\"%s\":{\"title\":\"%s\",\"event_status\":\"%s\",\"url\":\"https://radar.squat.net/en/node/%1$s\",\"date_time\":[{\"time_start\":\"%s\",\"time_end\":\"%4$s\"}],\"offline\":[{\"map\":{\"lat\":\"%s\",\"lon\":\"8.40\"},\"address\":{\"name_line\":\"Club\",\"thoroughfare\":\"Weg 1\",\"locality\":\"Karlsruhe\"}}]}";
+        String s = "{\"result\":{" + String.join(",", String.format(h, "1", "Punkabend", "confirmed", soon, "49.01"), String.format(h, "2", "Weit", "confirmed", soon, "49.60"), String.format(h, "3", "Zu weit", "confirmed", soon, "52.50"), String.format(h, "4", "Abgesagt", "cancelled", soon, "49.01"), String.format(h, "5", "Alt", "confirmed", old, "49.01")) + "}}";
+        List<Discover.Item> l = Discover.parseRadar(s, "MUSIC", "Karlsruhe", 49.01, 8.40, 30);
+        assertEquals(2, l.size());
+        Map<String, Discover.Item> m = new HashMap<>(); for (Discover.Item i : l) m.put(i.title, i);
+        assertEquals(0, m.get("Punkabend").far); assertEquals("konzert", m.get("Punkabend").cat); assertEquals("Club, Weg 1, Karlsruhe", m.get("Punkabend").place); assertEquals("https://radar.squat.net/de/node/1", m.get("Punkabend").url);
+        assertEquals(66, m.get("Weit").far); assertEquals(66, Discover.Item.of(m.get("Weit").json()).far);
+        assertTrue(Discover.parseRadar("{\"result\":[]}", "PARTY", "", 49, 8, 30).isEmpty());
+        String nomap = "{\"result\":{\"9\":{\"title\":\"Kellerkonzert\",\"date_time\":[{\"time_start\":\"" + soon + "\"}],\"offline\":[{\"title\":\"Lunte Weisestr. 53  Berlin Germany\"}]}}}";
+        assertEquals(1, Discover.parseRadar(nomap, "MUSIC", "Berlin", 52.5, 13.4, 30).size()); assertEquals(0, Discover.parseRadar(nomap, "MUSIC", "Köln", 50.9, 6.9, 30).size());
+        List<Discover.Item> n = new ArrayList<>(); for (int i = 0; i < 14; i++) n.add(m.get("Punkabend")); n.add(m.get("Weit")); assertFalse(Discover.enough(n)); n.add(m.get("Punkabend")); assertTrue(Discover.enough(n));
+    }
 }

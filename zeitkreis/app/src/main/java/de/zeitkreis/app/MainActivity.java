@@ -386,23 +386,23 @@ public class MainActivity extends Base {
         LinearLayout c = Ui.card(this, l);
         Ui.toggle(c, "Direkt im Kalender zeigen", null, S.on("discInCal", true), on -> { S.put("discInCal", on); st.changed(); });
         if (!Discover.error.isEmpty()) { TextView t = Ui.tv(this, Discover.error, 14, Ui.onBg(this)); l.addView(t, Ui.lp(this, -1, -2, 22, 6, 22, 0)); }
-        if (Discover.tmKey().isEmpty()) Ui.item(Ui.card(this, l), "🎫 Mehr Konzerte, Partys und Shows", "Einmal kostenlos freischalten", null, () -> SettingsActivity.ticketmaster(this, this::refresh));
         LocalDate last = null;
         LinearLayout k = null;
         int cnt = 0, hidden = 0;
-        List<Discover.Item> order = new ArrayList<>(), slow = new ArrayList<>();
-        for (Discover.Item i : Discover.cached(st)) (i.lasting() ? slow : order).add(i);
-        order.addAll(slow);
-        boolean tail = false;
+        List<Discover.Item> order = new ArrayList<>(), slow = new ArrayList<>(), far = new ArrayList<>();
+        for (Discover.Item i : Discover.cached(st)) (i.far > 0 ? far : i.lasting() ? slow : order).add(i);
+        order.addAll(slow); order.addAll(far);
+        boolean tail = false, away = false;
         for (Discover.Item i : order) {
             if (!i.on()) { hidden++; continue; }
-            if (!discCity.isEmpty() && !discCity.equals(i.city) || i.end < System.currentTimeMillis() || !i.lasting() && cnt > 300) continue;
+            if (!discCity.isEmpty() && !discCity.equals(i.city) || i.end < System.currentTimeMillis() || i.far == 0 && !i.lasting() && cnt > 300) continue;
             cnt++;
             Occ o = i.occ(); o.days(ZoneId.systemDefault());
             LocalDate d = o.d0.isBefore(LocalDate.now()) ? LocalDate.now() : o.d0;
-            if (i.lasting()) { if (!tail) { tail = true; Ui.header(this, l, "Über mehrere Tage"); k = Ui.card(this, l); } }
+            if (i.far > 0) { if (!away) { away = true; Ui.header(this, l, "Etwas weiter weg"); k = Ui.card(this, l); } }
+            else if (i.lasting()) { if (!tail) { tail = true; Ui.header(this, l, "Über mehrere Tage"); k = Ui.card(this, l); } }
             else if (!d.equals(last)) { last = d; Ui.header(this, l, Fmt.day(d) + " · " + Fmt.until(d)); k = Ui.card(this, l); }
-            LinearLayout it = Ui.item(k, i.title, Fmt.span(o) + (i.place.isEmpty() ? "" : " · " + i.place) + "\n" + Discover.catName(i.cat) + " · " + (i.src.equals("Fußball") ? "OpenLigaDB" : i.src) + (i.lic.isEmpty() ? "" : ", " + i.lic) + (i.rep ? " · mehrere Termine" : ""), null, () -> EventActivity.open(this, o));
+            LinearLayout it = Ui.item(k, i.title, Fmt.span(o) + (i.place.isEmpty() ? "" : " · " + i.place) + "\n" + Discover.catName(i.cat) + " · " + (i.src.equals("Fußball") ? "OpenLigaDB" : i.src) + (i.lic.isEmpty() ? "" : ", " + i.lic) + (i.rep ? " · mehrere Termine" : "") + (i.far > 0 ? " · " + i.far + " km entfernt" : ""), null, () -> EventActivity.open(this, o));
             it.addView(Ui.icon(this, R.drawable.ic_add, "In meinen Kalender: " + i.title, Ui.readable(Ui.accent(), Ui.dark(this)), () -> { Ev e = i.ev(); List<Cal> w = st.writable(); e.cal = w.get(0).id; for (Cal q : w) if (q.id.equals(S.str("lastCal", ""))) e.cal = q.id; e.rem.add(S.num("defRem", 30)); st.save(e); Ui.toast(this, "Gespeichert in „" + st.cal(e.cal).name + "“"); }));
         }
         if (cnt == 0 && hidden > 0) empty(l, "🙈", "Alles ausgeblendet", "Tippe oben auf eine Kategorie, um sie wieder anzuzeigen.");
