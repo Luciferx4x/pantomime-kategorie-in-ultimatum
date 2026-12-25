@@ -1,5 +1,5 @@
 # Zeitkreis herunterladen
 
-Auf dem Handy [Zeitkreis-1.3.apk](https://github.com/Luciferx4x/pantomime-kategorie-in-ultimatum/raw/updates/Zeitkreis-1.3.apk) laden und öffnen.
+Auf dem Handy [Zeitkreis-1.4.apk](https://github.com/Luciferx4x/pantomime-kategorie-in-ultimatum/raw/updates/Zeitkreis-1.4.apk) laden und öffnen.
 
 Die App holt sich neue Versionen aus diesem Zweig. Bitte nicht löschen.
