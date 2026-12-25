@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' version '8.7.3' }
+def ks = new Properties(); def kf = rootProject.file('keystore.properties'); if (kf.exists()) kf.withInputStream { ks.load(it) }
+android {
+    namespace 'de.zeitkreis.app'
+    compileSdk 35
+    defaultConfig { applicationId 'de.zeitkreis.app'; minSdk 21; targetSdk 35; versionCode 1; versionName '1.0'
+        buildConfigField 'String', 'TM_KEY', '"' + (project.findProperty('tmKey') ?: '') + '"'
+        // Adresse der version.json oder "name/repo" auf GitHub. Leer = in der App einstellbar.
+        buildConfigField 'String', 'UPDATE_URL', '"' + (project.findProperty('updateUrl') ?: '') + '"' }
+    signingConfigs { if (kf.exists()) release { storeFile rootProject.file(ks.storeFile); storePassword ks.storePassword; keyAlias ks.keyAlias; keyPassword ks.keyPassword } }
+    buildTypes { release { minifyEnabled false; if (kf.exists()) signingConfig signingConfigs.release } }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility 17; targetCompatibility 17; coreLibraryDesugaringEnabled true; encoding 'UTF-8' }
+    packaging { resources { excludes += ['META-INF/*', 'org/eclipse/paho/client/mqttv3/internal/nls/*_*'] } }
+    lint { abortOnError true; disable 'AppLinkUrlError', 'HardcodedText', 'SetTextI18n', 'GradleDependency', 'OldTargetApi' }
+    testOptions { unitTests { includeAndroidResources = true; all { maxHeapSize = '2g'; maxParallelForks = 3
+        systemProperty 'robolectric.offline', 'true'; systemProperty 'robolectric.dependency.dir', (project.findProperty('robo') ?: '/opt/robo') } } }
+}
+dependencies {
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+    implementation 'org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

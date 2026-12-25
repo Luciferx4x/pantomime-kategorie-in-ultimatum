@@ -1,0 +1,428 @@
+# Cartes en français. Format : TYPE|NIVEAU|GENRE|GORGÉES|TEXTE§EXTRA
+W|0|*|0|Quelle est la chose la plus gênante dans l'historique de recherche de ton téléphone ?
+W|0|*|0|Qui ici appellerais-tu à trois heures du matin pour te sortir d'une situation complètement absurde – et pourquoi cette personne ?
+W|0|*|0|Quelle est l'idée la plus bête que tu as quand même mise en pratique ?
+W|0|*|0|À qui ici ne confierais-tu jamais ton animal de compagnie ?
+W|0|*|0|Quelle célébrité aimerais-tu être pendant une journée – et que ferais-tu en premier ?
+W|0|*|0|Quelle est l'excuse la plus culottée que tu as servie à un prof ou à ton patron ?
+W|0|*|0|Quelle habitude de {o} t'agace en secret ?
+W|0|*|0|Quelle est la chose la plus chère que tu as cassée ?
+W|0|*|0|Quand as-tu fait semblant d'être {occupé|occupée} pour la dernière fois, juste pour éviter quelqu'un ?
+W|0|*|0|Quelle série regardes-tu en cachette alors que tu la trouves officiellement gênante ?
+W|0|*|0|Quelle est la raison la plus folle pour laquelle tu es arrivé en retard ?
+W|0|*|0|Quel a été ton pire surnom – et qui l'a inventé ?
+W|0|*|0|Avec qui ici ferais-tu le tour du monde – et avec qui surtout pas ?
+W|0|*|0|Quel est le moment le plus gênant qui te soit arrivé en public ?
+W|0|*|0|Quel mensonge as-tu raconté le plus longtemps à tes parents ?
+W|0|*|0|Si tu devais échanger une personne d'ici contre une célébrité – qui contre qui ?
+W|0|*|0|Qu'as-tu acheté récemment et regretté aussitôt ?
+W|0|*|0|Quel est ton talent le plus bizarre ? Démonstration bienvenue.
+W|0|m|0|Quel a été le moment le moins viril de ta vie ?
+W|0|s|0|Quel moment de diva de ta part est légendaire chez tes amis ?
+W|0|w|0|Quelle est la chose la plus absurde que tu as faite pour une belle photo ?
+W|0|l|0|Quelle est la surprise la plus kitsch que tu as préparée pour quelqu'un ?
+W|1|*|0|Avec qui ici irais-tu le plus volontiers à un rendez-vous ?
+W|1|*|0|Qui as-tu stalké en cachette sur les réseaux sociaux en dernier ?
+W|1|*|0|Quelle est la chose la plus culottée que tu aies faite bourré ?
+W|1|*|0|Combien de personnes as-tu embrassées ? Une estimation suffit.
+W|1|*|0|Quelle est la pire phrase de drague qu'on t'ait sortie ?
+W|1|*|0|Décris ta dernière relation en un seul mot.
+W|1|*|0|Qu'est-ce que tu trouves le plus attirant chez {flirt} ?
+W|1|*|0|Qui as-tu ghosté en dernier – et pourquoi ?
+W|1|*|0|Quel a été ton moment de drague le plus gênant ?
+W|1|*|0|Combien de temps a duré ta relation la plus courte – et pourquoi a-t-elle échoué ?
+W|1|*|0|Quelle est la pensée la plus méchante que tu as eue sur quelqu'un de ce groupe ?
+W|1|*|0|As-tu déjà flirté juste pour obtenir quelque chose gratuitement ?
+W|1|*|0|Quels trois emojis décrivent ta vie amoureuse en ce moment ?
+W|1|*|0|Que changerais-tu tout de suite chez {o} si tu pouvais ?
+W|1|*|0|À qui ici ne donnerais-tu jamais ton téléphone déverrouillé pendant une heure ?
+W|1|*|0|As-tu déjà trouvé quelqu'un de ce groupe attirant ? Qui ?
+W|1|m|0|Quelle femme de ton entourage t'a déjà fait regarder deux fois ? Le prénom suffit.
+W|1|w|0|As-tu déjà donné exprès un faux numéro à un mec ? Raconte.
+W|1|s|0|Quelle célébrité hétéro serait ta plus grande tentation ?
+W|1|l|0|Quelle femme célèbre a été ton premier coup de cœur ?
+W|2|*|0|Quel est l'endroit le plus fou où tu t'es embrassé avec quelqu'un ?
+W|2|*|0|Quel a été ton moment le plus gênant au lit ?
+W|2|*|0|Quel fantasme n'as-tu jamais dit à voix haute ? C'est le moment.
+W|2|*|0|Qu'est-ce qui te refroidit complètement ?
+W|2|*|0|Avec qui ici passerais-tu une nuit si personne ne le savait jamais ?
+W|2|*|0|As-tu déjà eu un coup d'un soir ? La version courte, s'il te plaît.
+W|2|*|0|Quel âge avais-tu la première fois ?
+W|2|*|0|Qu'est-ce qui t'excite tout de suite chez quelqu'un ?
+W|2|*|0|Où es-tu le plus sensible ?
+W|2|*|0|Quel a été le meilleur baiser de ta vie – et avec qui ?
+W|2|*|0|As-tu déjà envoyé des photos coquines ? À qui, à peu près ?
+W|2|*|0|Que ferais-tu avec {flirt} si vous étiez coincés seuls une nuit dans un chalet de montagne ?
+W|2|*|0|Lumière allumée ou éteinte – et pourquoi ?
+W|2|*|0|Qu'as-tu déjà simulé au lit ?
+W|2|*|0|Qui dans ce groupe aimerais-tu embrasser ? Tu n'es pas obligé de le faire, mais tu dois le dire.
+W|2|m|0|Avec quelle technique as-tu déjà réussi à séduire une femme ?
+W|2|w|0|Quelle est la chose la plus chaude qu'un homme t'ait dite ?
+W|2|s|0|Quelle a été ton expérience la plus folle en boîte ?
+W|2|l|0|Quel a été le moment le plus chaud que tu aies vécu avec une femme ?
+P|0|*|0|Parle avec un accent choisi par le groupe jusqu'à ton prochain tour.
+P|0|*|0|Imite {o} jusqu'à ce que le groupe devine de qui il s'agit.
+P|0|*|0|Raconte une blague. Si personne ne rit, tu bois quand même 2 gorgées.
+P|0|*|0|Parle de toi uniquement à la troisième personne jusqu'à ton prochain tour.
+P|0|*|0|Fais pendant 30 secondes une pub dramatique pour la boisson que tu tiens.
+P|0|*|0|Échange un vêtement avec {o} jusqu'à la fin du tour.
+P|0|*|0|Lis à voix haute le dernier message de ton téléphone.
+P|0|*|0|Donne à chacun un nouveau surnom valable jusqu'à la fin de la partie.
+P|0|*|0|Chante le refrain d'une chanson choisie par {o}.
+P|0|*|0|Fais une danse du robot pendant 30 secondes.
+P|0|*|0|Raconte en 30 secondes une histoire avec {o}, un concombre et un avion.
+P|0|*|0|Montre à tout le monde la cinquième photo de ta galerie.
+P|0|*|0|Laisse {o} décider de ta coiffure – elle reste jusqu'à la fin de la partie.
+P|0|*|0|Fais un petit discours de mariage pour {o} et {o2}.
+P|0|*|0|Appelle le dernier numéro composé et chante « Joyeux anniversaire ».
+P|0|*|0|Parle comme un présentateur du journal télévisé pendant les deux prochains tours.
+P|1|*|0|Laisse {o} faire défiler ta galerie pendant 30 secondes.
+P|1|*|0|Envoie à la troisième personne de tes conversations « Je pense à toi là 😏 » – sans explication.
+P|1|*|0|Fais un compliment sincère à {flirt} en gardant le contact visuel pendant 10 secondes.
+P|1|*|0|Masse les épaules de {flirt} jusqu'à ton prochain tour – si {flirt} le veut.
+P|1|*|0|Lis à voix haute ta dernière conversation avec ta mère ou ton père.
+P|1|*|0|Montre à tout le monde ton temps d'écran de la semaine.
+P|1|*|0|Twerke pendant 15 secondes.
+P|1|*|0|Drague un objet de la pièce pendant 30 secondes comme si c'était l'amour de ta vie.
+P|1|*|0|Laisse le groupe publier une story avec toi qui reste en ligne une heure.
+P|1|*|0|Assieds-toi sur les genoux de {flirt} jusqu'à ton prochain tour – si {flirt} est d'accord.
+P|1|*|0|Jouez une scène d'un film d'amour kitsch – toi et {flirt}.
+P|1|*|0|{o} te dicte un message pour une personne de ton choix. Envoie-le !
+P|1|m|0|Traverse la pièce avec ta meilleure démarche de macho et fais un clin d'œil à {flirt} à la fin.
+P|1|w|0|Apprends à {o} à regarder l'objectif de façon séduisante – avec démonstration.
+P|1|s|0|Traverse la pièce comme à une marche des fiertés et salue ton public.
+P|1|l|0|Déclare ta flamme à {flirt} à la manière d'une chanson d'amour bien kitsch.
+P|2|*|0|Embrasse {flirt} sur la joue – ou là où {flirt} le permet.
+P|2|*|0|Enlève un vêtement. Chaussures, chaussettes et bijoux ne comptent pas.
+P|2|*|0|Chuchote quelque chose de coquin à l'oreille de {flirt}.
+P|2|*|0|Masse la nuque de {flirt} pendant 30 secondes.
+P|2|*|0|Mets un glaçon dans ta bouche et passe-le à {flirt} sans les mains.
+P|2|*|0|Fais un strip-tease lent jusqu'au vêtement de ton choix – en musique.
+P|2|*|0|Laisse-toi bander les yeux et devine qui te touche la main.
+P|2|*|0|Bois un shot dans la main de {flirt} – sans utiliser tes mains.
+P|2|*|0|Gémis de la façon la plus convaincante possible. Le groupe note de 1 à 10.
+P|2|*|0|Note chaque personne du groupe de 1 à 10 selon son côté embrassable.
+P|2|*|0|{flirt} décide où tu peux embrasser : main, joue ou cou.
+P|2|*|0|Échange ton haut avec {flirt} jusqu'à la fin de la partie.
+P|2|*|0|Montre sur le dos de ta main comment tu préfères embrasser.
+P|2|*|0|Lèche un peu de sel sur le poignet de {flirt}, puis bois une gorgée.
+P|2|*|0|Fais un lap dance à {flirt} – 20 secondes, à fond.
+PS|0|*|0|20 squats – maintenant ! Le groupe compte à voix haute.
+PS|0|*|0|Tiens la planche pendant 45 secondes.
+PS|0|*|0|10 pompes. Qui triche boit double.
+PS|0|*|0|Tiens 30 secondes sur une jambe – les yeux fermés.
+PS|0|*|0|Fais 15 jumping jacks en chantant l'alphabet.
+PS|0|*|0|Chaise contre le mur : 30 secondes, dos au mur, cuisses à l'horizontale.
+PS|0|*|0|Bras de fer contre {o}. Le perdant boit.
+PS|0|*|0|Pendant 20 secondes, touche tes orteils puis tends-toi vers le plafond, en alternance – le plus souvent possible.
+PS|0|*|0|Garde un verre vide en équilibre sur le dos de ta main pendant 20 secondes.
+PS|0|*|0|Fais 5 burpees. Ensuite, tu désignes quelqu'un qui boit 2 gorgées.
+PS|0|*|0|Saute sur place comme un kangourou pendant 30 secondes.
+PS|0|*|0|Fais une fois le tour de la table à reculons.
+PS|0|*|0|Essaie de faire le poirier contre le mur – tu as trois essais.
+PS|0|*|0|Fais un moonwalk d'un bout à l'autre de la pièce.
+PS|0|*|0|Boxe contre un adversaire invisible pendant 30 secondes – avec commentaires.
+PS|0|*|0|Tiens un verre plein à bout de bras pendant 30 secondes sans en renverser.
+PS|1|*|0|Fais 10 pompes au-dessus de {flirt}.
+PS|1|*|0|Battle de danse contre {o} : 20 secondes chacun, le groupe décide. Le perdant boit.
+PK|0|*|0|Cite 8 pays commençant par « S » en 15 secondes.
+PK|0|*|0|Récite l'alphabet à l'envers de Z à M – sans erreur.
+PK|0|*|0|Cite 5 capitales de ton continent en 20 secondes.
+PK|0|*|0|Calcul mental : 17 fois 13. Tu as 10 secondes.§221
+PK|0|*|0|Cite 10 animaux commençant par « C » en 20 secondes.
+PK|0|*|0|Épelle ton nom complet à l'envers – sans erreur.
+PK|0|*|0|Cite 10 pays d'Europe en 30 secondes.
+PK|0|*|0|Dis trois fois vite et sans erreur : « Les chaussettes de l'archiduchesse sont-elles sèches, archi-sèches ? »
+PK|0|*|0|Test de mémoire : {o} te donne 7 mots au hasard. Répète-les dans le bon ordre.
+PK|0|*|0|Explique en 30 secondes comment fonctionne un frigo – sans les mots « froid » et « électricité ».
+PK|0|*|0|Cite 6 mots qui riment avec « bière » en 20 secondes.
+PK|0|*|0|Combien de pattes ont en tout 3 araignées, 2 chiens et une poule ? Tu as 10 secondes.§34 (24 + 8 + 2)
+PK|0|*|0|Cite les planètes du système solaire dans le bon ordre.§Mercure, Vénus, Terre, Mars, Jupiter, Saturne, Uranus, Neptune
+PK|0|*|0|Invente en 20 secondes une rime avec le prénom de {o}.
+PK|0|*|0|Quel mot s'écrit toujours mal, même quand on l'écrit bien ?§Le mot « mal »
+PK|0|*|0|Une batte et une balle coûtent 1,10 € ensemble. La batte coûte 1 € de plus que la balle. Combien coûte la balle ?§5 centimes
+PK|0|*|0|Quel mois compte 28 jours ?§Tous les mois
+PK|0|*|0|Cite 5 marques de voiture de 5 pays différents en 15 secondes.
+PK|0|*|0|Compte de 3 en 3 jusqu'à 60 sans hésiter.
+PK|0|*|0|Combien font 15 % de 80 ? Tu as 10 secondes.§12
+PK|0|*|0|Cite 5 sports de balle en 10 secondes – le foot ne compte pas.
+PZ|0|*|0|Fais un compliment sincère à chaque personne du groupe.
+PZ|0|*|0|Appelle quelqu'un de ta famille et dis-lui que tu l'aimes – sans raison.
+PZ|0|*|0|Écris maintenant un gentil message à quelqu'un à qui tu n'as pas parlé depuis longtemps.
+PZ|0|*|0|Dis à {o} ce que tu apprécies le plus chez cette personne.
+PZ|0|*|0|Porte un toast au groupe – au moins 30 secondes et avec émotion.
+PZ|0|*|0|Mime : représente un film que {o} te chuchote. Le groupe a 60 secondes.
+PZ|0|*|0|Échange ton rôle avec {o} pendant un tour : tu parles et te comportes comme cette personne.
+PZ|0|*|0|Organise en 30 secondes une photo de groupe dans une pose délirante.
+PZ|0|*|0|Raconte une histoire gênante sur toi que personne ici ne connaît encore.
+PZ|0|*|0|Apprends un pas de danse au groupe en 60 secondes – tout le monde doit participer.
+PZ|0|*|0|Appelle tout le monde « Votre Majesté » pendant les 3 prochains tours.
+PZ|0|*|0|Donne à {o} un conseil de vie sincère.
+PZ|0|*|0|Invente avec {o} une poignée de main secrète en 30 secondes et montrez-la.
+PZ|0|*|0|Dis à chaque personne du groupe quel animal elle serait – et pourquoi.
+PZ|0|*|0|Lance une ola autour de la table. Le retardataire boit.
+PZ|1|*|0|Envoie un emoji de ton choix à ton crush ou à ta dernière rencontre.
+PZ|1|*|0|{o} te dicte un message vocal pour ton meilleur ami ou ta meilleure amie.
+PZ|1|*|0|Dis à chaque personne du groupe qui ici lui irait le mieux.
+N|0|*|0|Je n'ai jamais triché à un examen.
+N|0|*|0|Je n'ai jamais passé une journée entière en pyjama.
+N|0|*|0|Je n'ai jamais fait semblant de ne pas avoir vu un message.
+N|0|*|0|Je n'ai jamais mangé quelque chose au supermarché avant de le payer.
+N|0|*|0|Je ne me suis jamais enfermé(e) dehors de chez moi.
+N|0|*|0|Je n'ai jamais pleuré en public.
+N|0|*|0|Je n'ai jamais regardé une saison entière d'une série en une nuit.
+N|0|*|0|Je n'ai jamais eu d'amende de stationnement.
+N|0|*|0|Je n'ai jamais essayé de monter dans la voiture d'un inconnu en croyant que c'était la mienne.
+N|0|*|0|Je n'ai jamais mangé en douce les frites de quelqu'un d'autre.
+N|0|*|0|Je n'ai jamais offert un cadeau qu'on m'avait offert.
+N|0|*|0|Je n'ai jamais dit « Oui, bien sûr » sans avoir rien compris.
+N|0|*|0|Je ne me suis jamais endormi(e) à une soirée.
+N|0|*|0|Je n'ai jamais pris plus de 20 selfies pour en publier un seul.
+N|0|*|0|Je n'ai jamais séché le travail ou les cours en faisant semblant d'être malade.
+N|0|*|0|Je n'ai jamais emporté quelque chose d'une chambre d'hôtel.
+N|0|*|0|Je n'ai jamais chanté sans connaître les paroles.
+N|1|*|0|Je n'ai jamais trouvé quelqu'un de ce groupe attirant.
+N|1|*|0|Je n'ai jamais envoyé un message à la mauvaise personne.
+N|1|*|0|Je ne suis jamais sorti(e) avec l'ex de quelqu'un que je connais.
+N|1|*|0|Je n'ai jamais swipé sur une appli de rencontre en étant en couple.
+N|1|*|0|Je n'ai jamais écrit à mon ex en étant bourré(e).
+N|1|*|0|Je n'ai jamais eu de trou noir après avoir bu.
+N|1|*|0|Je n'ai jamais embrassé quelqu'un dont je ne connaissais pas le nom.
+N|1|*|0|Je n'ai jamais embrassé quelqu'un en soirée pour le regretter le lendemain.
+N|1|*|0|Je n'ai jamais menti pour échapper à un rendez-vous.
+N|1|*|0|Je n'ai jamais donné un faux nom dans un bar.
+N|1|*|0|Je n'ai jamais fouillé en cachette le téléphone de mon ou ma partenaire.
+N|1|*|0|Je n'ai jamais flirté avec quelqu'un de ce groupe.
+N|1|*|0|Je ne me suis jamais baigné(e) tout nu.
+N|1|*|0|Je ne suis jamais sorti(e) avec quelqu'un du travail ou de la fac.
+N|2|*|0|Je n'ai jamais fait l'amour dans un lieu public.
+N|2|*|0|Je n'ai jamais eu de coup d'un soir.
+N|2|*|0|Je ne me suis jamais embrassé(e) avec quelqu'un de ce groupe.
+N|2|*|0|Je n'ai jamais utilisé de sextoy.
+N|2|*|0|Je n'ai jamais envoyé de messages ou de photos coquines.
+N|2|*|0|Je n'ai jamais embrassé plus d'une personne dans la même soirée.
+N|2|*|0|Je n'ai jamais fait l'amour dans une voiture.
+N|2|*|0|Je n'ai jamais eu de liaison.
+N|2|*|0|Je n'ai jamais couché avec un ex après la rupture.
+N|2|*|0|Je ne me suis jamais fait surprendre en pleins ébats.
+N|2|*|0|Je n'ai jamais utilisé de menottes dans la chambre.
+V|0|*|0|Qui serait le plus perdu au bord de la route en cas de panne de voiture ?
+V|0|*|0|Qui mourrait en premier dans un film d'horreur ?
+V|0|*|0|Qui survivrait le plus facilement à un an sans téléphone ?
+V|0|*|0|Qui gagnerait le plus probablement un million à un jeu télévisé ?
+V|0|*|0|Qui se perdrait le plus probablement dans sa propre ville ?
+V|0|*|0|Qui deviendrait le plus probablement célèbre par accident ?
+V|0|*|0|Qui monterait une armoire de travers en affirmant qu'elle est parfaite ?
+V|0|*|0|Qui ferait le plus probablement tomber le gâteau à un mariage ?
+V|0|*|0|Qui survivrait le plus longtemps à une apocalypse zombie ?
+V|0|*|0|Qui a le plus de chances de vivre jusqu'à 100 ans ?
+V|0|*|0|Qui enverrait le plus probablement un message privé à son patron par erreur ?
+V|0|*|0|Qui s'endort en premier si on regarde un film maintenant ?
+V|0|*|0|Qui participerait le plus probablement à un télécrochet ?
+V|0|*|0|Qui oublierait le plus probablement son passeport en vacances ?
+V|0|*|0|Qui laisserait le plus probablement mourir une plante de soif ?
+V|0|*|0|Qui gagnerait au loto et dépenserait tout en un an ?
+V|1|*|0|Qui rentrerait le plus probablement avec la mauvaise personne ?
+V|1|*|0|Qui ici a le plus de cadavres dans le placard ?
+V|1|*|0|Qui se remettrait le plus probablement avec son ex ?
+V|1|*|0|Qui a les pires goûts en matière de rendez-vous ?
+V|1|*|0|Qui est le plus probablement secrètement amoureux de quelqu'un de ce groupe ?
+V|1|*|0|Qui participerait le plus probablement à une émission de rencontres ?
+V|1|*|0|Qui envoie les messages les plus gênants à trois heures du matin ?
+V|1|*|0|Qui prévoit déjà le mariage au premier rendez-vous ?
+V|1|*|0|Qui drague le plus mal ici ?
+V|1|*|0|Qui passerait le plus probablement une nuit en cellule ?
+V|2|*|0|Qui ici a la vie amoureuse la plus folle ?
+V|2|*|0|Qui est sûrement une vraie surprise au lit ?
+V|2|*|0|Qui serait le plus partant pour un plan à trois ?
+V|2|*|0|Qui a eu le plus de coups d'un soir ?
+V|2|*|0|Qui ouvrirait le plus probablement un profil coquin sur internet ?
+V|2|*|0|Qui embrasse probablement le mieux ici ?
+V|2|*|0|Qui ferait le plus probablement le tour du pâté de maisons tout nu pour un pari ?
+A|0|*|0|Tous ceux qui ont déjà bu plus de 3 verres aujourd'hui boivent 2 gorgées.
+A|0|*|0|Le dernier à se toucher le nez boit 3 gorgées !
+A|0|*|0|Tous ceux qui ont un iPhone boivent une gorgée. Les autres sourient d'un air supérieur.
+A|0|*|0|La personne la plus jeune distribue 4 gorgées.
+A|0|*|0|La personne la plus âgée crée une règle valable jusqu'à la fin de la partie.
+A|0|*|0|Tous les célibataires boivent à la liberté !
+A|0|*|0|Tous ceux qui sont en couple boivent à l'amour !
+A|0|*|0|Cascade ! {o} commence à boire, tout le monde suit. Tu ne peux t'arrêter que quand la personne avant toi s'arrête.
+A|0|*|0|Catégories : {o} commence avec « {kat} ». Chacun à son tour cite quelque chose qui correspond. Qui hésite ou répète boit.
+A|0|*|0|Tous ceux qui ont fait du sport cette semaine distribuent 2 gorgées.
+A|0|*|0|Le dernier à se lever boit 3 gorgées !
+A|0|*|0|Téléphone arabe : {o} chuchote une phrase. Si elle arrive déformée, celui qui l'a ratée boit.
+A|0|*|0|Tous ceux qui ont les yeux bleus boivent 2 gorgées.
+A|0|*|0|Santé ! Tout le monde trinque. Qui ne regarde personne dans les yeux boit une gorgée de plus.
+A|0|*|0|Tous ceux qui ont cherché leur téléphone aujourd'hui en l'ayant dans la main boivent.
+A|0|*|0|Celui qui habite le plus loin distribue 3 gorgées.
+A|0|ms|0|Tous les hommes boivent 2 gorgées – aux messieurs !
+A|0|wl|0|Toutes les femmes boivent 2 gorgées – aux dames !
+A|0|sl|0|Tour arc-en-ciel : tous les joueurs gays et lesbiennes distribuent chacun 3 gorgées à qui ils veulent.
+A|1|*|0|Tous ceux qui ont déjà embrassé quelqu'un de ce groupe boivent.
+A|1|*|0|Tous ceux qui ont encore des projets cette nuit boivent – vous voyez ce que je veux dire.
+A|1|*|0|Le dernier à serrer quelqu'un du groupe dans ses bras boit 3 gorgées !
+A|1|*|0|Tous ceux qui ont déjà eu un rendez-vous via une appli boivent 2 gorgées.
+A|2|*|0|Tous ceux qui ne portent pas de sous-vêtements en ce moment boivent 3 gorgées. Soyez honnêtes !
+A|2|*|0|Tous ceux qui ont fait l'amour ces 7 derniers jours boivent 2 gorgées.
+A|2|*|0|Tous ceux qui ont déjà fait l'amour en plein air boivent 3 gorgées.
+D|0|*|0|Pierre-feuille-ciseaux contre {o} – en deux manches gagnantes !
+D|0|*|0|Concours de regards contre {o} : le premier qui cligne des yeux ou rit perd.
+D|0|*|0|Bataille de pouces contre {o} !
+D|0|*|0|Qui retient sa respiration le plus longtemps : {p} ou {o} ?
+D|0|*|0|Chaîne de mots contre {o} : chacun son tour, un mot qui commence par la dernière lettre du précédent. Qui hésite perd.
+D|0|*|0|Qui cite le plus vite 5 clubs de foot : {p} ou {o} ?
+D|0|*|0|Bras de fer contre {o} !
+D|0|*|0|Qui tient le plus longtemps sur une jambe, les yeux fermés : {p} ou {o} ?
+D|0|*|0|Qui fait le plus de squats en 20 secondes : {p} ou {o} ?
+D|0|*|0|Duel de grimaces contre {o} : le groupe élit la grimace la plus affreuse. La plus jolie perd.
+D|0|*|0|Battle de rap contre {o} : 15 secondes chacun, le groupe décide.
+D|0|*|0|Qui garde son sérieux le plus longtemps pendant que le groupe fait des blagues : {p} ou {o} ?
+D|0|*|0|Qui compte le plus vite à rebours de 30 à 0 : {p} ou {o} ?
+D|1|*|0|Duel de drague pour {o2} : {p} et {o} ont chacun 20 secondes, {o2} décide.
+D|1|*|0|Qui reçoit le premier une réponse à un « Coucou 😊 » envoyé à n'importe qui : {p} ou {o} ?
+D|2|*|0|Duel de technique de baiser sur le dos de la main : {p} contre {o}, le groupe note.
+K|0|*|0|#REAKTION Alerte claque ! Tenez vos mains au-dessus de la table. Quand le téléphone dit « Maintenant », tout le monde tape sur la table. Le dernier – ou celui qui tape trop tôt – boit !
+K|0|*|0|#REAKTION Alerte nez ! Quand le téléphone dit « Maintenant », tout le monde se touche le nez. Le dernier boit !
+K|0|*|0|#REAKTION Alerte saut ! Quand le téléphone dit « Maintenant », tout le monde se lève d'un bond. La personne la plus lente boit !
+K|0|*|0|#REAKTION Alerte doigt ! Quand le téléphone dit « Maintenant », tout le monde montre la personne qui a le plus bu. Le dernier à pointer boit !
+K|0|*|0|Catégorie en rythme : tout le monde tape en rythme – deux fois sur les cuisses, deux fois dans les mains. En rythme, chacun cite à son tour quelque chose de « {kat} ». Qui hésite boit.
+K|0|*|0|Chaîne de claps : {o} tape un rythme. Chacun le répète et ajoute un clap. Qui se trompe boit.
+K|0|*|0|Jusqu'à 21 : comptez chacun votre tour. Celui qui dit 21 boit et peut remplacer un nombre par un clap. Puis on recommence.
+K|0|*|0|Clap du sept : comptez chacun votre tour. À chaque nombre contenant un 7 ou divisible par 7, on tape dans les mains au lieu de parler. Qui se trompe boit.
+K|0|*|0|Roi du pouce : à partir de maintenant, {o} peut à tout moment poser discrètement son pouce sur la table. Le dernier à le remarquer et à l'imiter boit.
+R|0|*|0|{p} est maintenant le maître des questions. Qui répond à une question de {p} boit une gorgée.§3
+R|0|*|0|Personne ne peut dire « oui » ou « non ». Qui le dit boit.§3
+R|0|*|0|{p} ne peut plus que chuchoter. Chaque mot à voix haute coûte une gorgée.§2
+R|0|*|0|On ne boit plus que de la main gauche. Mauvaise main = une gorgée de plus.§4
+R|0|*|0|Personne ne peut dire de prénom. Pris ? On boit !§3
+R|0|*|0|{p} et {o} sont compagnons de boisson : quand l'un boit, l'autre boit aussi.§4
+R|0|*|0|Avant chaque gorgée, il faut dire « Santé, Majesté ! ». Oublier coûte une gorgée.§3
+R|0|*|0|Gros mots interdits ! Chaque gros mot coûte 2 gorgées.§3
+R|0|*|0|Qui regarde son téléphone boit une gorgée – sauf le téléphone du présentateur.§4
+R|0|*|0|Tout ce que dit {p} doit rimer. Pas de rime, une gorgée.§2
+R|0|*|0|Après chaque gorgée, il faut faire « Meuh ! » à voix haute.§3
+R|0|*|0|Personne ne peut dire le mot « boire ». Qui le dit… boit.§3
+R|1|*|0|{p} et {flirt} trinquent à chaque gorgée en se regardant profondément dans les yeux.§3
+R|1|*|0|Qui rit fait un compliment à la personne de son choix – ou boit.§3
+R|2|*|0|Chaque fois que {p} boit, {flirt} lui fait un bisou sur la joue – si les deux le veulent.§3
+Q|0|*|0|Quel animal a trois cœurs ?§La pieuvre
+Q|0|*|0|Combien d'os a environ un humain adulte ?§Environ 206
+Q|0|*|0|Quel pays compte le plus d'habitants au monde ?§L'Inde (depuis 2023, juste devant la Chine)
+Q|0|*|0|Combien y a-t-il de continents ?§Sept (Afrique, Antarctique, Asie, Australie, Europe, Amérique du Nord et du Sud)
+Q|0|*|0|Quelle est la planète la plus chaude du système solaire ?§Vénus
+Q|0|*|0|Quel gaz compose la plus grande partie de l'air ?§L'azote (environ 78 %)
+Q|0|*|0|En quelle année le mur de Berlin est-il tombé ?§1989
+Q|0|*|0|Combien de dents a normalement un adulte – dents de sagesse comprises ?§32
+Q|0|*|0|Avec quoi fabrique-t-on la tequila ?§L'agave bleu
+Q|0|*|0|Quel est le plus grand organe du corps humain ?§La peau
+Q|0|*|0|Quel est le plus grand pays du monde par la superficie ?§La Russie
+Q|0|*|0|Combien de minutes compte une journée ?§1440
+Q|0|*|0|Quel est le symbole chimique de l'or ?§Au
+Q|0|*|0|Combien de régions compte la France métropolitaine ?§13
+Q|0|*|0|Quel oiseau peut voler en arrière ?§Le colibri
+Q|0|*|0|Quelle est la plus haute montagne du monde – et quelle est sa hauteur environ ?§L'Everest, environ 8849 mètres
+Q|0|*|0|Quel est le plus grand continent ?§L'Asie
+Q|0|*|0|Qu'est-ce qui est le plus lourd : un kilo de plumes ou un kilo de bière ?§Les deux pèsent pareil
+Q|0|*|0|Combien de cordes a une guitare classique standard ?§6
+Q|0|*|0|De quelle couleur est la langue d'une girafe ?§Foncée – du bleu-noir au violet
+Q|0|*|0|Quelle plante aromatique est indispensable dans un mojito ?§La menthe
+Q|0|*|0|Combien de joueurs par équipe sont sur le terrain en même temps au football ?§11
+Q|0|*|0|Combien de sommets a un cube ?§8
+Q|0|*|0|Quels sont les quatre ingrédients autorisés dans la bière selon la loi allemande de pureté ?§Eau, malt, houblon et levure
+Q|0|*|0|Quel pays a la forme d'une botte ?§L'Italie
+Q|0|*|0|Que mesure un sismographe ?§Les séismes / les vibrations du sol
+# Imposter: Wort§Kategorie
+I|0|*|0|Pizza§Nourriture
+I|0|*|0|Sushi§Nourriture
+I|0|*|0|Chocolat§Nourriture
+I|0|*|0|Spaghettis§Nourriture
+I|0|*|0|Frites§Nourriture
+I|0|*|0|Banane§Nourriture
+I|0|*|0|Kebab§Nourriture
+I|0|*|0|Glace§Nourriture
+I|0|*|0|Pop-corn§Nourriture
+I|0|*|0|Fromage§Nourriture
+I|0|*|0|Chien§Animaux
+I|0|*|0|Chat§Animaux
+I|0|*|0|Éléphant§Animaux
+I|0|*|0|Girafe§Animaux
+I|0|*|0|Pingouin§Animaux
+I|0|*|0|Requin§Animaux
+I|0|*|0|Singe§Animaux
+I|0|*|0|Cheval§Animaux
+I|0|*|0|Serpent§Animaux
+I|0|*|0|Abeille§Animaux
+I|0|*|0|Plage§Lieux
+I|0|*|0|Hôpital§Lieux
+I|0|*|0|Aéroport§Lieux
+I|0|*|0|École§Lieux
+I|0|*|0|Cinéma§Lieux
+I|0|*|0|Supermarché§Lieux
+I|0|*|0|Bibliothèque§Lieux
+I|0|*|0|Zoo§Lieux
+I|0|*|0|Cimetière§Lieux
+I|0|*|0|Salle de sport§Lieux
+I|0|*|0|Téléphone§Objets
+I|0|*|0|Parapluie§Objets
+I|0|*|0|Brosse à dents§Objets
+I|0|*|0|Miroir§Objets
+I|0|*|0|Bougie§Objets
+I|0|*|0|Clé§Objets
+I|0|*|0|Lunettes§Objets
+I|0|*|0|Oreiller§Objets
+I|0|*|0|Guitare§Objets
+I|0|*|0|Vélo§Objets
+I|0|*|0|Football§Loisirs & sport
+I|0|*|0|Natation§Loisirs & sport
+I|0|*|0|Tennis§Loisirs & sport
+I|0|*|0|Ski§Loisirs & sport
+I|0|*|0|Yoga§Loisirs & sport
+I|0|*|0|Karaoké§Loisirs & sport
+I|0|*|0|Camping§Loisirs & sport
+I|0|*|0|Bowling§Loisirs & sport
+I|0|*|0|Échecs§Loisirs & sport
+I|0|*|0|Danse§Loisirs & sport
+
+# Pantomime (M): Begriff
+M|0|*|0|Se brosser les dents
+M|0|*|0|Pingouin
+M|0|*|0|Kangourou
+M|0|*|0|Éléphant
+M|0|*|0|Charmeur de serpents
+M|0|*|0|Pêcher
+M|0|*|0|Skier
+M|0|*|0|Combat de boxe
+M|0|*|0|Passer l'aspirateur
+M|0|*|0|Prendre un selfie
+M|0|*|0|Zombie
+M|0|*|0|Vampire
+M|0|*|0|Robot
+M|0|*|0|Diriger un orchestre
+M|0|*|0|Escalader une montagne
+M|0|*|0|Changer une couche
+M|0|*|0|Couper des oignons
+M|0|*|0|Peur d'une araignée
+M|0|*|0|Leçon de conduite
+M|0|*|0|Astronaute
+M|0|*|0|Tir à la corde
+M|0|*|0|Pop-corn au cinéma
+M|0|*|0|Sorcière
+M|0|*|0|Haltérophilie
+M|0|*|0|Marcher pieds nus sur un Lego
+M|0|*|0|Téléphone perdu
+M|0|*|0|Avion
+M|0|*|0|Machine à laver
+M|0|*|0|Dentiste
+M|0|*|0|Girafe
+M|1|*|0|Premier rendez-vous
+M|1|*|0|Rentrer ivre à la maison
+M|1|*|0|Danse gênante en boîte
+M|1|*|0|Gueule de bois
+M|1|*|0|Demande en mariage
+M|1|*|0|Surpris en train de tromper
+M|1|*|0|Draguer au bar
+M|2|*|0|Strip-tease
+M|2|*|0|Préservatif
+M|2|*|0|Coup d'un soir
+M|2|*|0|Lap dance
+M|2|*|0|Kamasutra

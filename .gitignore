@@ -1,0 +1,13 @@
+# Schlüssel und Zugangsdaten: nie hochladen
+*.jks
+*.keystore
+keystore.properties
+*PRIVAT*
+.env*
+# Build-Ausgaben und lokale Dateien
+.gradle/
+build/
+local.properties
+veroeffentlichen/
+*.apk
+*.zip

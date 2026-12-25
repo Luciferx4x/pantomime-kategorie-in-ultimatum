@@ -1,0 +1,428 @@
+# English cards. Format: TYPE|LEVEL|GENDER|SIPS|TEXT§EXTRA
+W|0|*|0|What's the most embarrassing thing in your phone's search history?
+W|0|*|0|Who here would you call at 3 a.m. to rescue you from a completely absurd situation – and why that person?
+W|0|*|0|What's the dumbest idea you went through with anyway?
+W|0|*|0|Who here would you never trust with your pet?
+W|0|*|0|Which celebrity would you like to be for a day – and what would you do first?
+W|0|*|0|What's the cheekiest excuse you ever gave a teacher or boss?
+W|0|*|0|Which habit of {o} secretly annoys you?
+W|0|*|0|What's the most expensive thing you've ever broken?
+W|0|*|0|When did you last pretend to be busy just to avoid someone?
+W|0|*|0|Which show do you secretly watch even though you officially find it embarrassing?
+W|0|*|0|What's the craziest reason you've ever been late?
+W|0|*|0|What was your worst nickname – and who came up with it?
+W|0|*|0|Who here would you travel the world with – and who definitely not?
+W|0|*|0|What's the most embarrassing thing that ever happened to you in public?
+W|0|*|0|What's the longest-running lie you've told your parents?
+W|0|*|0|If you had to swap one person here for a celebrity – who for whom?
+W|0|*|0|What did you buy most recently and regret immediately?
+W|0|*|0|What's your weirdest talent? A demonstration is welcome.
+W|0|m|0|What was the least manly moment of your life?
+W|0|s|0|Which diva moment of yours is legendary among your friends?
+W|0|w|0|What's the most absurd thing you've ever done for a good photo?
+W|0|l|0|What's the cheesiest surprise you've ever planned for someone?
+W|1|*|0|Who here would you most likely go on a date with?
+W|1|*|0|Who did you last secretly stalk on social media?
+W|1|*|0|What's the boldest thing you've ever done drunk?
+W|1|*|0|How many people have you kissed? An estimate is fine.
+W|1|*|0|What's the worst pick-up line anyone has tried on you?
+W|1|*|0|Describe your last relationship in exactly one word.
+W|1|*|0|What do you find most attractive about {flirt}?
+W|1|*|0|Who did you last ghost – and why?
+W|1|*|0|What was your most embarrassing flirting moment?
+W|1|*|0|How long was your shortest relationship – and why did it fail?
+W|1|*|0|What's the meanest thing you've ever thought about someone in this group?
+W|1|*|0|Have you ever flirted just to get something for free?
+W|1|*|0|Which three emojis describe your love life right now?
+W|1|*|0|What would you change about {o} right away if you could?
+W|1|*|0|Who here would you never give your unlocked phone to for an hour?
+W|1|*|0|Have you ever found someone in this group attractive? Who?
+W|1|m|0|Which woman in your life have you looked at twice? First name is enough.
+W|1|w|0|Have you ever given a guy a fake number on purpose? Tell us.
+W|1|s|0|Which straight celebrity would be your biggest temptation?
+W|1|l|0|Which famous woman was your first crush?
+W|2|*|0|What's the craziest place you've ever made out?
+W|2|*|0|What was your most embarrassing moment in bed?
+W|2|*|0|Which fantasy have you never said out loud? Now's your chance.
+W|2|*|0|What's an absolute turn-off for you?
+W|2|*|0|Who here would you spend a night with if nobody would ever find out?
+W|2|*|0|Have you ever had a one-night stand? The short version, please.
+W|2|*|0|How old were you your first time?
+W|2|*|0|What instantly turns you on about a person?
+W|2|*|0|Where are you most sensitive?
+W|2|*|0|What was the best kiss of your life – and with whom?
+W|2|*|0|Have you ever sent spicy photos? Roughly to whom?
+W|2|*|0|What would you do with {flirt} if you were stuck alone in a mountain cabin for a night?
+W|2|*|0|Lights on or lights off – and why?
+W|2|*|0|What have you ever faked in bed?
+W|2|*|0|Who in this group would you like to kiss? You don't have to, but you have to say it.
+W|2|m|0|What trick have you used to successfully win a woman over?
+W|2|w|0|What's the hottest thing a man has ever said to you?
+W|2|s|0|What was your wildest experience in a club?
+W|2|l|0|What was the hottest moment you've ever had with a woman?
+P|0|*|0|Speak with an accent chosen by the group until your next turn.
+P|0|*|0|Imitate {o} until the group guesses who it is.
+P|0|*|0|Tell a joke. If nobody laughs, you drink 2 sips anyway.
+P|0|*|0|Only talk about yourself in the third person until your next turn.
+P|0|*|0|Make a dramatic 30 seconds advert for the drink in your hand.
+P|0|*|0|Swap one piece of clothing with {o} until the end of the round.
+P|0|*|0|Read the last message on your phone out loud.
+P|0|*|0|Give everyone a new nickname that lasts until the end of the game.
+P|0|*|0|Sing the chorus of a song {o} picks for you.
+P|0|*|0|Do a robot dance for 30 seconds.
+P|0|*|0|Tell a story in 30 seconds that includes {o}, a cucumber and a plane.
+P|0|*|0|Show everyone the fifth photo in your gallery.
+P|0|*|0|Let {o} decide your hairstyle – it stays until the end of the game.
+P|0|*|0|Give a short wedding speech for {o} and {o2}.
+P|0|*|0|Call the last number you dialled and sing "Happy Birthday".
+P|0|*|0|Talk like a news anchor for the next two rounds.
+P|1|*|0|Let {o} scroll through your gallery for 30 seconds.
+P|1|*|0|Text the third person in your chat list "Thinking of you right now 😏" – no explanation.
+P|1|*|0|Give {flirt} a sincere compliment while holding eye contact for 10 seconds.
+P|1|*|0|Give {flirt} a shoulder massage until your next turn – if {flirt} wants one.
+P|1|*|0|Read your last chat with your mum or dad out loud.
+P|1|*|0|Show everyone your screen time for this week.
+P|1|*|0|Twerk for 15 seconds.
+P|1|*|0|Flirt with an object in the room for 30 seconds as if it were the love of your life.
+P|1|*|0|Let the group post a story with you that stays online for an hour.
+P|1|*|0|Sit on {flirt}'s lap until your next turn – if {flirt} agrees.
+P|1|*|0|Act out a scene from a cheesy romance film – you and {flirt}.
+P|1|*|0|{o} dictates a message to a person of your choice. Send it!
+P|1|m|0|Do your best macho walk across the room and wink at {flirt} at the end.
+P|1|w|0|Teach {o} how to look seductively into the camera – with a demonstration.
+P|1|s|0|Walk through the room like you're at a Pride parade and wave to your audience.
+P|1|l|0|Declare your love to {flirt} in the style of a cheesy power ballad.
+P|2|*|0|Kiss {flirt} on the cheek – or wherever {flirt} allows.
+P|2|*|0|Take off one piece of clothing. Shoes, socks and jewellery don't count.
+P|2|*|0|Whisper something naughty into {flirt}'s ear.
+P|2|*|0|Give {flirt} a 30 seconds neck massage.
+P|2|*|0|Put an ice cube in your mouth and pass it to {flirt} without using your hands.
+P|2|*|0|Do a slow striptease down to one piece of clothing of your choice – with music.
+P|2|*|0|Get blindfolded and guess who is touching your hand.
+P|2|*|0|Drink a shot from {flirt}'s hand – without using your hands.
+P|2|*|0|Moan as convincingly as possible. The group rates you from 1 to 10.
+P|2|*|0|Rate everyone in the group on kissability from 1 to 10.
+P|2|*|0|{flirt} decides where you may kiss: hand, cheek or neck.
+P|2|*|0|Swap tops with {flirt} until the end of the game.
+P|2|*|0|Show on the back of your hand how you like to kiss.
+P|2|*|0|Lick some salt off {flirt}'s wrist and then take a sip.
+P|2|*|0|Give {flirt} a lap dance – 20 seconds, full commitment.
+PS|0|*|0|20 squats – now! The group counts out loud.
+PS|0|*|0|Hold a plank for 45 seconds.
+PS|0|*|0|10 push-ups. Cheaters drink double.
+PS|0|*|0|Stand on one leg for 30 seconds – with your eyes closed.
+PS|0|*|0|Do 15 jumping jacks while singing the alphabet.
+PS|0|*|0|Wall sit: 30 seconds with your back against the wall, thighs horizontal.
+PS|0|*|0|Arm wrestle {o}. The loser drinks.
+PS|0|*|0|For 20 seconds, alternate touching your toes and stretching to the ceiling – as often as you can.
+PS|0|*|0|Balance an empty glass on the back of your hand for 20 seconds.
+PS|0|*|0|Do 5 burpees. Then pick someone who drinks 2 sips.
+PS|0|*|0|Hop on the spot like a kangaroo for 30 seconds.
+PS|0|*|0|Walk backwards once around the table.
+PS|0|*|0|Try a handstand against the wall – you have three attempts.
+PS|0|*|0|Moonwalk across the whole room.
+PS|0|*|0|Shadow-box an invisible opponent for 30 seconds – with commentary.
+PS|0|*|0|Hold a full glass at arm's length for 30 seconds without spilling.
+PS|1|*|0|Do 10 push-ups over {flirt}.
+PS|1|*|0|Dance battle against {o}: 20 seconds each, the group decides. The loser drinks.
+PK|0|*|0|Name 8 countries starting with "S" in 15 seconds.
+PK|0|*|0|Say the alphabet backwards from Z to M – without mistakes.
+PK|0|*|0|Name 5 capital cities on your continent in 20 seconds.
+PK|0|*|0|Mental maths: 17 times 13. You have 10 seconds.§221
+PK|0|*|0|Name 10 animals starting with "B" in 20 seconds.
+PK|0|*|0|Spell your full name backwards – without mistakes.
+PK|0|*|0|Name 10 countries in Europe in 30 seconds.
+PK|0|*|0|Say this three times fast and without mistakes: "Peter Piper picked a peck of pickled peppers."
+PK|0|*|0|Memory test: {o} names 7 random words. Repeat them in the right order.
+PK|0|*|0|Explain in 30 seconds how a fridge works – without the words "cold" and "electricity".
+PK|0|*|0|Name 6 words that rhyme with "beer" in 20 seconds.
+PK|0|*|0|How many legs do 3 spiders, 2 dogs and a chicken have together? You have 10 seconds.§34 (24 + 8 + 2)
+PK|0|*|0|Name the planets of our solar system in the right order.§Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune
+PK|0|*|0|Make up a rhyme on {o}'s name in 20 seconds.
+PK|0|*|0|What word is always spelled wrong, even when you spell it right?§The word "wrong"
+PK|0|*|0|A bat and a ball cost $1.10 together. The bat costs $1 more than the ball. How much is the ball?§5 cents
+PK|0|*|0|Which month has 28 days?§All of them
+PK|0|*|0|Name 5 car brands from 5 different countries in 15 seconds.
+PK|0|*|0|Count from 3 to 60 in steps of three without stalling.
+PK|0|*|0|What is 15 % of 80? You have 10 seconds.§12
+PK|0|*|0|Name 5 ball sports in 10 seconds – football doesn't count.
+PZ|0|*|0|Give everyone in the group an honest compliment.
+PZ|0|*|0|Call someone in your family and tell them you love them – for no reason.
+PZ|0|*|0|Send a nice message to someone you haven't talked to in a long time.
+PZ|0|*|0|Tell {o} what you appreciate most about them.
+PZ|0|*|0|Give a toast to the group – at least 30 seconds and with feeling.
+PZ|0|*|0|Charades: act out a film {o} whispers to you. The group has 60 seconds.
+PZ|0|*|0|Swap roles with {o} for one round: you talk and act like them.
+PZ|0|*|0|Organise a group photo in a crazy pose in 30 seconds.
+PZ|0|*|0|Tell an embarrassing story about yourself that nobody here knows yet.
+PZ|0|*|0|Teach the group a dance move in 60 seconds – everyone has to join in.
+PZ|0|*|0|Address everyone as "Your Majesty" for the next 3 rounds.
+PZ|0|*|0|Give {o} a sincere piece of life advice.
+PZ|0|*|0|Invent a secret handshake with {o} in 30 seconds and show it off.
+PZ|0|*|0|Tell everyone in the group which animal they would be – and why.
+PZ|0|*|0|Start a Mexican wave at the table. Whoever is late drinks.
+PZ|1|*|0|Send your crush or your latest date an emoji of your choice.
+PZ|1|*|0|{o} dictates a voice message for you to send to your best friend.
+PZ|1|*|0|Tell everyone in the group who here would suit them best.
+N|0|*|0|Never have I ever cheated on an exam.
+N|0|*|0|Never have I ever spent a whole day in pyjamas.
+N|0|*|0|Never have I ever pretended not to have seen a message.
+N|0|*|0|Never have I ever eaten something in the supermarket before paying for it.
+N|0|*|0|Never have I ever locked myself out of my own home.
+N|0|*|0|Never have I ever cried in public.
+N|0|*|0|Never have I ever binge-watched a whole season in one night.
+N|0|*|0|Never have I ever got a parking ticket.
+N|0|*|0|Never have I ever tried to get into a stranger's car thinking it was mine.
+N|0|*|0|Never have I ever secretly eaten someone else's fries.
+N|0|*|0|Never have I ever re-gifted a present.
+N|0|*|0|Never have I ever said "Yeah, sure" without understanding a word.
+N|0|*|0|Never have I ever fallen asleep at a party.
+N|0|*|0|Never have I ever taken more than 20 selfies to post a single one.
+N|0|*|0|Never have I ever called in sick when I wasn't.
+N|0|*|0|Never have I ever taken something from a hotel room.
+N|0|*|0|Never have I ever sung along without knowing the lyrics.
+N|1|*|0|Never have I ever found someone in this group attractive.
+N|1|*|0|Never have I ever sent a message to the wrong person.
+N|1|*|0|Never have I ever dated the ex of someone I know.
+N|1|*|0|Never have I ever swiped on a dating app while in a relationship.
+N|1|*|0|Never have I ever texted my ex while drunk.
+N|1|*|0|Never have I ever had a blackout.
+N|1|*|0|Never have I ever kissed someone whose name I didn't know.
+N|1|*|0|Never have I ever kissed someone at a party and regretted it the next day.
+N|1|*|0|Never have I ever lied to get out of a date.
+N|1|*|0|Never have I ever given a fake name at a bar.
+N|1|*|0|Never have I ever secretly gone through my partner's phone.
+N|1|*|0|Never have I ever flirted with someone in this group.
+N|1|*|0|Never have I ever gone skinny dipping.
+N|1|*|0|Never have I ever dated someone from work or uni.
+N|2|*|0|Never have I ever had sex in a public place.
+N|2|*|0|Never have I ever had a one-night stand.
+N|2|*|0|Never have I ever made out with someone in this group.
+N|2|*|0|Never have I ever used a sex toy.
+N|2|*|0|Never have I ever sent spicy messages or photos.
+N|2|*|0|Never have I ever made out with more than one person in one night.
+N|2|*|0|Never have I ever had sex in a car.
+N|2|*|0|Never have I ever had an affair.
+N|2|*|0|Never have I ever slept with an ex after we broke up.
+N|2|*|0|Never have I ever been caught having sex.
+N|2|*|0|Never have I ever used handcuffs in the bedroom.
+V|0|*|0|Who would stand most confused at the roadside if the car broke down?
+V|0|*|0|Who would die first in a horror film?
+V|0|*|0|Who would most likely survive a year without a phone?
+V|0|*|0|Who would most likely win a million on a quiz show?
+V|0|*|0|Who would most likely get lost in their own town?
+V|0|*|0|Who would most likely become famous by accident?
+V|0|*|0|Who would assemble a wardrobe wrong and still insist it's right?
+V|0|*|0|Who would most likely knock over the cake at a wedding?
+V|0|*|0|Who would survive a zombie apocalypse the longest?
+V|0|*|0|Who is most likely to live to 100?
+V|0|*|0|Who would most likely send a private message to their boss by accident?
+V|0|*|0|Who falls asleep first if we watch a film now?
+V|0|*|0|Who would most likely enter a talent show?
+V|0|*|0|Who is most likely to forget their passport on holiday?
+V|0|*|0|Who would most likely let a plant die of thirst?
+V|0|*|0|Who would most likely win the lottery and blow it all in a year?
+V|1|*|0|Who would most likely go home with the wrong person?
+V|1|*|0|Who here has the most skeletons in the closet?
+V|1|*|0|Who would most likely get back with their ex?
+V|1|*|0|Who has the worst taste in dates?
+V|1|*|0|Who is most likely secretly crushing on someone in this group?
+V|1|*|0|Who would most likely go on a dating show?
+V|1|*|0|Who sends the most embarrassing texts at 3 a.m.?
+V|1|*|0|Who is already planning the wedding on the first date?
+V|1|*|0|Who is the worst flirt here?
+V|1|*|0|Who would most likely spend a night in a cell?
+V|2|*|0|Who here has the wildest love life?
+V|2|*|0|Who is most likely a real surprise in bed?
+V|2|*|0|Who would most likely be up for a threesome?
+V|2|*|0|Who has had the most one-night stands?
+V|2|*|0|Who would most likely open an adult profile online?
+V|2|*|0|Who here is probably the best kisser?
+V|2|*|0|Who would most likely run naked around the block for a bet?
+A|0|*|0|Everyone who has had more than 3 drinks today drinks 2 sips.
+A|0|*|0|Last one to touch their nose drinks 3 sips!
+A|0|*|0|Everyone with an iPhone drinks one sip. Everyone else smiles smugly.
+A|0|*|0|The youngest person hands out 4 sips.
+A|0|*|0|The oldest person makes a rule that lasts until the end of the game.
+A|0|*|0|All singles drink to freedom!
+A|0|*|0|Everyone in a relationship drinks to love!
+A|0|*|0|Waterfall! {o} starts drinking, everyone joins in. You may only stop when the person before you stops.
+A|0|*|0|Categories: {o} starts with "{kat}". Going round, everyone names something that fits. Whoever stalls or repeats something drinks.
+A|0|*|0|Everyone who did sport this week hands out 2 sips.
+A|0|*|0|Last one to stand up drinks 3 sips!
+A|0|*|0|Telephone: {o} whispers a sentence along. If it arrives wrong, whoever messed it up drinks.
+A|0|*|0|Everyone with blue eyes drinks 2 sips.
+A|0|*|0|Cheers! Everyone clinks glasses. Anyone who doesn't look someone in the eye drinks an extra sip.
+A|0|*|0|Everyone who has searched for their phone today while holding it drinks.
+A|0|*|0|Whoever lives furthest away hands out 3 sips.
+A|0|ms|0|All men drink 2 sips – to the gentlemen!
+A|0|wl|0|All women drink 2 sips – to the ladies!
+A|0|sl|0|Rainbow round: all gay and lesbian players hand out 3 sips each to whoever they like.
+A|1|*|0|Everyone who has ever kissed someone in this group drinks.
+A|1|*|0|Everyone who still has plans tonight drinks – you know what I mean.
+A|1|*|0|Last one to hug another person in the group drinks 3 sips!
+A|1|*|0|Everyone who has been on a date through an app drinks 2 sips.
+A|2|*|0|Everyone not wearing underwear right now drinks 3 sips. Be honest!
+A|2|*|0|Everyone who had sex in the last 7 days drinks 2 sips.
+A|2|*|0|Everyone who has ever had sex outdoors drinks 3 sips.
+D|0|*|0|Rock, paper, scissors against {o} – best of three!
+D|0|*|0|Staring contest against {o}: whoever blinks or laughs first loses.
+D|0|*|0|Thumb war against {o}!
+D|0|*|0|Who can hold their breath longer: {p} or {o}?
+D|0|*|0|Word chain against {o}: take turns saying a word that starts with the last letter of the previous one. Whoever stalls loses.
+D|0|*|0|Who names 5 football clubs faster: {p} or {o}?
+D|0|*|0|Arm wrestling against {o}!
+D|0|*|0|Who stands longer on one leg with eyes closed: {p} or {o}?
+D|0|*|0|Who does more squats in 20 seconds: {p} or {o}?
+D|0|*|0|Funny face duel against {o}: the group picks the most horrible face. The prettier one loses.
+D|0|*|0|Rap battle against {o}: 15 seconds each, the group decides.
+D|0|*|0|Who can keep a straight face longer while the group cracks jokes: {p} or {o}?
+D|0|*|0|Who counts backwards from 30 to 0 faster: {p} or {o}?
+D|1|*|0|Flirt duel for {o2}: {p} and {o} have 20 seconds each, {o2} decides.
+D|1|*|0|Who gets a reply first to a "Hey 😊" sent to anyone: {p} or {o}?
+D|2|*|0|Kissing technique duel on the back of your own hand: {p} against {o}, the group rates.
+K|0|*|0|#REAKTION Clap alert! Hold your hands over the table. When the phone says "Now", everyone slaps the table. Last one – or anyone too early – drinks!
+K|0|*|0|#REAKTION Nose alert! When the phone says "Now", everyone touches their nose. Last one drinks!
+K|0|*|0|#REAKTION Jump alert! When the phone says "Now", everyone jumps up. The slowest person drinks!
+K|0|*|0|#REAKTION Finger alert! When the phone says "Now", everyone points at the person who has drunk the most. Last to point drinks!
+K|0|*|0|Clap category: everyone claps in rhythm – twice on the thighs, twice in the hands. On the beat, everyone in turn names something from "{kat}". Whoever stalls drinks.
+K|0|*|0|Clap chain: {o} claps a rhythm. Everyone repeats it and adds one clap. Whoever gets it wrong drinks.
+K|0|*|0|Up to 21: count in turns. Whoever says 21 drinks and may replace a number with a clap. Then start again.
+K|0|*|0|Seven clap: count in turns. On every number containing a 7 or divisible by 7, clap instead of speaking. Whoever messes up drinks.
+K|0|*|0|Thumb master: from now on {o} may secretly put a thumb on the table at any time. The last to notice and copy drinks.
+R|0|*|0|{p} is now the question master. Anyone who answers a question from {p} drinks a sip.§3
+R|0|*|0|Nobody may say "yes" or "no". Whoever does drinks.§3
+R|0|*|0|{p} may only whisper. Every loud word costs a sip.§2
+R|0|*|0|Drink only with your left hand. Wrong hand means an extra sip.§4
+R|0|*|0|Nobody may say names. Caught? Drink!§3
+R|0|*|0|{p} and {o} are drinking buddies: when one drinks, the other drinks too.§4
+R|0|*|0|Before every sip you must say "Cheers, Your Majesty!". Forgetting costs a sip.§3
+R|0|*|0|No swearing! Every swear word costs 2 sips.§3
+R|0|*|0|Whoever looks at their phone drinks a sip – except the moderator phone.§4
+R|0|*|0|Everything {p} says must rhyme. No rhyme, one sip.§2
+R|0|*|0|After every sip you must say "Moo!" out loud.§3
+R|0|*|0|Nobody may say the word "drink". Whoever does – drinks.§3
+R|1|*|0|{p} and {flirt} toast each other with every sip and look deep into each other's eyes.§3
+R|1|*|0|Whoever laughs gives someone of their choice a compliment – or drinks.§3
+R|2|*|0|Every time {p} drinks, {flirt} gives a kiss on the cheek – if both want to.§3
+Q|0|*|0|Which animal has three hearts?§The octopus
+Q|0|*|0|Roughly how many bones does an adult human have?§About 206
+Q|0|*|0|Which country has the largest population in the world?§India (since 2023, just ahead of China)
+Q|0|*|0|How many continents are there?§Seven (Africa, Antarctica, Asia, Australia, Europe, North and South America)
+Q|0|*|0|Which planet is the hottest in our solar system?§Venus
+Q|0|*|0|Which gas makes up most of the air we breathe?§Nitrogen (about 78 %)
+Q|0|*|0|In which year did the Berlin Wall fall?§1989
+Q|0|*|0|How many teeth does an adult normally have – including wisdom teeth?§32
+Q|0|*|0|What is tequila made from?§Blue agave
+Q|0|*|0|What is the largest organ of the human body?§The skin
+Q|0|*|0|What is the largest country in the world by area?§Russia
+Q|0|*|0|How many minutes are there in a day?§1440
+Q|0|*|0|What is the chemical symbol for gold?§Au
+Q|0|*|0|How many states does the USA have?§50
+Q|0|*|0|Which bird can fly backwards?§The hummingbird
+Q|0|*|0|What is the highest mountain in the world – and roughly how high is it?§Mount Everest, about 8,849 metres
+Q|0|*|0|Which is the largest continent?§Asia
+Q|0|*|0|Which is heavier: a kilo of feathers or a kilo of beer?§They weigh the same
+Q|0|*|0|How many strings does a standard guitar have?§6
+Q|0|*|0|What colour is a giraffe's tongue?§Dark – blue-black to purple
+Q|0|*|0|Which herb is a must in a mojito?§Mint
+Q|0|*|0|How many players per team are on the pitch at the same time in football?§11
+Q|0|*|0|How many corners does a cube have?§8
+Q|0|*|0|Which four ingredients may beer contain under the German Purity Law?§Water, malt, hops and yeast
+Q|0|*|0|Which country is shaped like a boot?§Italy
+Q|0|*|0|What does a seismograph measure?§Earthquakes / ground vibrations
+# Imposter: Wort§Kategorie
+I|0|*|0|Pizza§Food
+I|0|*|0|Sushi§Food
+I|0|*|0|Chocolate§Food
+I|0|*|0|Spaghetti§Food
+I|0|*|0|French fries§Food
+I|0|*|0|Banana§Food
+I|0|*|0|Kebab§Food
+I|0|*|0|Ice cream§Food
+I|0|*|0|Popcorn§Food
+I|0|*|0|Cheese§Food
+I|0|*|0|Dog§Animals
+I|0|*|0|Cat§Animals
+I|0|*|0|Elephant§Animals
+I|0|*|0|Giraffe§Animals
+I|0|*|0|Penguin§Animals
+I|0|*|0|Shark§Animals
+I|0|*|0|Monkey§Animals
+I|0|*|0|Horse§Animals
+I|0|*|0|Snake§Animals
+I|0|*|0|Bee§Animals
+I|0|*|0|Beach§Places
+I|0|*|0|Hospital§Places
+I|0|*|0|Airport§Places
+I|0|*|0|School§Places
+I|0|*|0|Cinema§Places
+I|0|*|0|Supermarket§Places
+I|0|*|0|Library§Places
+I|0|*|0|Zoo§Places
+I|0|*|0|Cemetery§Places
+I|0|*|0|Gym§Places
+I|0|*|0|Phone§Objects
+I|0|*|0|Umbrella§Objects
+I|0|*|0|Toothbrush§Objects
+I|0|*|0|Mirror§Objects
+I|0|*|0|Candle§Objects
+I|0|*|0|Key§Objects
+I|0|*|0|Glasses§Objects
+I|0|*|0|Pillow§Objects
+I|0|*|0|Guitar§Objects
+I|0|*|0|Bicycle§Objects
+I|0|*|0|Football§Leisure & sport
+I|0|*|0|Swimming§Leisure & sport
+I|0|*|0|Tennis§Leisure & sport
+I|0|*|0|Skiing§Leisure & sport
+I|0|*|0|Yoga§Leisure & sport
+I|0|*|0|Karaoke§Leisure & sport
+I|0|*|0|Camping§Leisure & sport
+I|0|*|0|Bowling§Leisure & sport
+I|0|*|0|Chess§Leisure & sport
+I|0|*|0|Dancing§Leisure & sport
+
+# Pantomime (M): Begriff
+M|0|*|0|Brushing teeth
+M|0|*|0|Penguin
+M|0|*|0|Kangaroo
+M|0|*|0|Elephant
+M|0|*|0|Snake charmer
+M|0|*|0|Fishing
+M|0|*|0|Skiing
+M|0|*|0|Boxing match
+M|0|*|0|Vacuuming
+M|0|*|0|Taking a selfie
+M|0|*|0|Zombie
+M|0|*|0|Vampire
+M|0|*|0|Robot
+M|0|*|0|Conducting an orchestra
+M|0|*|0|Mountain climbing
+M|0|*|0|Changing a diaper
+M|0|*|0|Chopping onions
+M|0|*|0|Scared of a spider
+M|0|*|0|Driving lesson
+M|0|*|0|Astronaut
+M|0|*|0|Tug of war
+M|0|*|0|Popcorn at the movies
+M|0|*|0|Witch
+M|0|*|0|Weightlifting
+M|0|*|0|Stepping on Lego barefoot
+M|0|*|0|Lost phone
+M|0|*|0|Airplane
+M|0|*|0|Washing machine
+M|0|*|0|Dentist
+M|0|*|0|Giraffe
+M|1|*|0|First date
+M|1|*|0|Coming home drunk
+M|1|*|0|Embarrassing dancing at a club
+M|1|*|0|Morning hangover
+M|1|*|0|Marriage proposal
+M|1|*|0|Caught cheating
+M|1|*|0|Flirting at the bar
+M|2|*|0|Striptease
+M|2|*|0|Condom
+M|2|*|0|One-night stand
+M|2|*|0|Lap dance
+M|2|*|0|Kama Sutra

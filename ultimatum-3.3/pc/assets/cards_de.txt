@@ -1,0 +1,444 @@
+# Format: TYP|STUFE|GESCHLECHT|SCHLUCKE|TEXT§EXTRA
+# TYP: W Wahrheit, P Pflicht, PS Sport, PK Köpfchen, PZ Sozial, N Ich hab noch nie, V Abstimmung,
+#      A Alle/Gruppe, D Duell, K Klatsch/Reaktion, R Regel (EXTRA = Runden), Q Quiz (EXTRA = Lösung)
+# STUFE: 0 locker, 1 frech, 2 18+   GESCHLECHT: * alle, sonst m w s l (männlich, weiblich, schwul, lesbisch)
+# SCHLUCKE: 0 = Standard   Platzhalter: {p} {o} {o2} {flirt} {kat} {Wort männl.|Wort weibl.}
+
+W|0|*|0|Was ist das Peinlichste in deinem Handy-Suchverlauf?
+W|0|*|0|Wen hier würdest du anrufen, wenn du um drei Uhr nachts aus einer völlig absurden Situation gerettet werden müsstest – und warum gerade diese Person?
+W|0|*|0|Was war deine dümmste Idee, die du trotzdem durchgezogen hast?
+W|0|*|0|Wem hier würdest du auf keinen Fall dein Haustier anvertrauen?
+W|0|*|0|Welcher Promi wärst du gern für einen Tag – und was würdest du als Erstes anstellen?
+W|0|*|0|Was war die frechste Ausrede, die du einem Lehrer oder Chef aufgetischt hast?
+W|0|*|0|Welche Angewohnheit von {o} nervt dich heimlich?
+W|0|*|0|Was ist das Teuerste, das du je kaputt gemacht hast?
+W|0|*|0|Wann hast du zuletzt so getan, als wärst du beschäftigt, nur um jemandem auszuweichen?
+W|0|*|0|Welche Serie schaust du heimlich, obwohl du sie offiziell peinlich findest?
+W|0|*|0|Was war der verrückteste Grund, aus dem du zu spät gekommen bist?
+W|0|*|0|Was war dein schlimmster Spitzname – und wer hat ihn erfunden?
+W|0|*|0|Mit wem hier würdest du eine Weltreise machen – und mit wem auf keinen Fall?
+W|0|*|0|Was war der peinlichste Moment, der dir je in der Öffentlichkeit passiert ist?
+W|0|*|0|Welche Lüge hast du deinen Eltern am längsten erzählt?
+W|0|*|0|Wenn du eine Person hier gegen einen Promi tauschen müsstest – wen gegen wen?
+W|0|*|0|Was hast du zuletzt gekauft und sofort bereut?
+W|0|*|0|Was ist dein seltsamstes Talent? Vorführen erwünscht.
+W|0|m|0|Was war der unmännlichste Moment deines Lebens?
+W|0|s|0|Welcher Diva-Moment von dir ist in deinem Freundeskreis legendär?
+W|0|w|0|Was ist das Absurdeste, das du jemals für ein gutes Foto getan hast?
+W|0|l|0|Was war die kitschigste Überraschung, die du je für jemanden vorbereitet hast?
+W|1|*|0|Mit wem hier würdest du am ehesten auf ein Date gehen?
+W|1|*|0|Wen hast du zuletzt heimlich auf Social Media gestalkt?
+W|1|*|0|Was ist das Dreisteste, das du betrunken je gemacht hast?
+W|1|*|0|Wie viele Menschen hast du schon geküsst? Eine Schätzung reicht.
+W|1|*|0|Was war die schlechteste Anmache, die jemand bei dir probiert hat?
+W|1|*|0|Beschreib deine letzte Beziehung mit genau einem Wort.
+W|1|*|0|Was findest du an {flirt} am attraktivsten?
+W|1|*|0|Wen hast du zuletzt geghostet – und warum?
+W|1|*|0|Was war dein peinlichster Flirt-Moment?
+W|1|*|0|Wie lang war deine kürzeste Beziehung – und woran ist sie gescheitert?
+W|1|*|0|Was war das Fieseste, das du je über jemanden in dieser Runde gedacht hast?
+W|1|*|0|Hast du schon mal geflirtet, nur um etwas umsonst zu bekommen?
+W|1|*|0|Welche drei Emojis beschreiben dein Liebesleben gerade?
+W|1|*|0|Was würdest du an {o} sofort ändern, wenn du könntest?
+W|1|*|0|Wem hier würdest du dein entsperrtes Handy eine Stunde lang auf gar keinen Fall geben?
+W|1|*|0|Hast du schon mal jemanden aus dieser Runde attraktiv gefunden? Wen?
+W|1|m|0|Bei welcher Frau aus deinem Umfeld hast du schon mal zweimal hingeschaut? Vorname reicht.
+W|1|w|0|Hast du schon mal einem Typen absichtlich eine falsche Nummer gegeben? Erzähl.
+W|1|s|0|Welcher heterosexuelle Promi wäre deine größte Versuchung?
+W|1|l|0|Welche berühmte Frau war dein erster Schwarm?
+W|2|*|0|Wo war der verrückteste Ort, an dem du rumgemacht hast?
+W|2|*|0|Was war dein peinlichstes Erlebnis im Bett?
+W|2|*|0|Welche Fantasie hast du noch nie laut ausgesprochen? Jetzt ist die Gelegenheit.
+W|2|*|0|Was ist für dich ein absoluter Abtörner?
+W|2|*|0|Mit wem hier würdest du eine Nacht verbringen, wenn es garantiert niemand erfährt?
+W|2|*|0|Hattest du schon mal einen One-Night-Stand? Die Kurzfassung bitte.
+W|2|*|0|Wie alt warst du bei deinem ersten Mal?
+W|2|*|0|Was macht dich bei einer Person sofort an?
+W|2|*|0|Wo bist du am empfindlichsten?
+W|2|*|0|Was war der beste Kuss deines Lebens – und mit wem?
+W|2|*|0|Hast du schon mal heiße Fotos verschickt? An wen ungefähr?
+W|2|*|0|Was würdest du mit {flirt} anstellen, wenn ihr eine Nacht allein in einer Berghütte festsitzen würdet?
+W|2|*|0|Licht an oder Licht aus – und warum?
+W|2|*|0|Was hast du im Bett schon mal vorgetäuscht?
+W|2|*|0|Wen in dieser Runde würdest du gern küssen? Du musst nicht, aber du musst es sagen.
+W|2|m|0|Mit welchem Trick hast du eine Frau schon mal erfolgreich rumgekriegt?
+W|2|w|0|Was ist das Heißeste, das ein Mann je zu dir gesagt hat?
+W|2|s|0|Was war dein wildestes Erlebnis in einem Club?
+W|2|l|0|Was war der heißeste Moment, den du je mit einer Frau erlebt hast?
+
+P|0|*|0|Sprich bis zu deinem nächsten Zug mit einem Akzent, den die Gruppe aussucht.
+P|0|*|0|Imitiere {o}, bis die Gruppe errät, wer gemeint ist.
+P|0|*|0|Erzähle einen Witz. Lacht niemand, trinkst du trotzdem 2 Schlucke.
+P|0|*|0|Rede bis zu deinem nächsten Zug nur in der dritten Person über dich.
+P|0|*|0|Mach 30 Sekunden lang eine dramatische Werbung für das Getränk in deiner Hand.
+P|0|*|0|Tausche ein Kleidungsstück mit {o} bis zum Ende der Runde.
+P|0|*|0|Lies die letzte Nachricht in deinem Handy laut vor.
+P|0|*|0|Gib allen einen neuen Spitznamen, der bis zum Spielende gilt.
+P|0|*|0|Sing den Refrain eines Liedes, das {o} für dich aussucht.
+P|0|*|0|Mach 30 Sekunden lang einen Roboter-Tanz.
+P|0|*|0|Erzähl in 30 Sekunden eine Geschichte, in der {o}, eine Gurke und ein Flugzeug vorkommen.
+P|0|*|0|Zeig allen das fünfte Foto in deiner Galerie.
+P|0|*|0|Lass {o} deine Frisur bestimmen – sie bleibt bis zum Spielende.
+P|0|*|0|Halte eine kurze Hochzeitsrede für {o} und {o2}.
+P|0|*|0|Ruf die zuletzt gewählte Nummer an und sing „Happy Birthday“.
+P|0|*|0|Sprich die nächsten zwei Runden wie ein Nachrichtensprecher.
+P|1|*|0|Lass {o} 30 Sekunden lang durch deine Galerie scrollen.
+P|1|*|0|Schick der dritten Person in deinem Chatverlauf „Ich denk grad an dich 😏“ – ohne Erklärung.
+P|1|*|0|Mach {flirt} ein ernst gemeintes Kompliment und halte dabei 10 Sekunden Blickkontakt.
+P|1|*|0|Gib {flirt} eine Schultermassage, bis du wieder dran bist – wenn {flirt} mag.
+P|1|*|0|Lies den letzten Chat mit deiner Mutter oder deinem Vater laut vor.
+P|1|*|0|Zeig allen deine Bildschirmzeit von dieser Woche.
+P|1|*|0|Twerke 15 Sekunden lang.
+P|1|*|0|Flirte 30 Sekunden mit einem Gegenstand im Raum, als wäre er die Liebe deines Lebens.
+P|1|*|0|Lass die Gruppe eine Story mit dir posten, die eine Stunde online bleibt.
+P|1|*|0|Setz dich bis zu deinem nächsten Zug auf den Schoß von {flirt} – wenn {flirt} einverstanden ist.
+P|1|*|0|Spielt eine Szene aus einem kitschigen Liebesfilm nach – du und {flirt}.
+P|1|*|0|{o} diktiert dir eine Nachricht an eine Person deiner Wahl. Abschicken!
+P|1|m|0|Lauf deinen besten Macho-Walk quer durch den Raum und zwinkere am Ende {flirt} zu.
+P|1|w|0|Bring {o} bei, wie man verführerisch in die Kamera schaut – mit Vorführung.
+P|1|s|0|Lauf wie auf einer Pride-Parade durch den Raum und winke deinem Publikum.
+P|1|l|0|Mach {flirt} eine Liebeserklärung im Stil eines schnulzigen Schlagers.
+P|2|*|0|Küss {flirt} auf die Wange – oder dorthin, wo {flirt} es erlaubt.
+P|2|*|0|Zieh ein Kleidungsstück aus. Schuhe, Socken und Schmuck zählen nicht.
+P|2|*|0|Flüstere {flirt} etwas Unanständiges ins Ohr.
+P|2|*|0|Gib {flirt} eine 30-sekündige Nackenmassage.
+P|2|*|0|Nimm einen Eiswürfel in den Mund und gib ihn ohne Hände an {flirt} weiter.
+P|2|*|0|Mach einen langsamen Striptease bis zu einem Kleidungsstück deiner Wahl – mit Musik.
+P|2|*|0|Lass dir die Augen verbinden und errate, wer dich gerade an der Hand berührt.
+P|2|*|0|Trink einen Shot aus der Hand von {flirt} – ohne deine Hände zu benutzen.
+P|2|*|0|Stöhne so überzeugend wie möglich. Die Gruppe bewertet von 1 bis 10.
+P|2|*|0|Bewerte jede Person in der Runde nach Küssbarkeit von 1 bis 10.
+P|2|*|0|{flirt} entscheidet, wo du küssen darfst: Hand, Wange oder Hals.
+P|2|*|0|Tausche dein Oberteil mit {flirt} bis zum Spielende.
+P|2|*|0|Zeig an deinem Handrücken, wie du am liebsten küsst.
+P|2|*|0|Leck etwas Salz vom Handgelenk von {flirt} und trink danach einen Schluck.
+P|2|*|0|Mach {flirt} einen Lapdance – 20 Sekunden, volle Hingabe.
+
+PS|0|*|0|20 Kniebeugen – jetzt! Die Gruppe zählt laut mit.
+PS|0|*|0|Halte 45 Sekunden lang den Unterarmstütz.
+PS|0|*|0|10 Liegestütze. Wer schummelt, trinkt doppelt.
+PS|0|*|0|Steh 30 Sekunden auf einem Bein – mit geschlossenen Augen.
+PS|0|*|0|Mach 15 Hampelmänner und sing dabei das Alphabet.
+PS|0|*|0|Wandsitz: 30 Sekunden mit dem Rücken an der Wand, Oberschenkel waagerecht.
+PS|0|*|0|Armdrücken gegen {o}. Wer verliert, trinkt.
+PS|0|*|0|Berühre 20 Sekunden lang abwechselnd deine Zehen und streck dich zur Decke – so oft du kannst.
+PS|0|*|0|Balanciere ein leeres Glas 20 Sekunden auf dem Handrücken.
+PS|0|*|0|Mach 5 Burpees. Danach bestimmst du eine Person, die 2 Schlucke trinkt.
+PS|0|*|0|Hüpf 30 Sekunden lang wie ein Känguru auf der Stelle.
+PS|0|*|0|Lauf einmal rückwärts um den Tisch.
+PS|0|*|0|Versuch einen Handstand an der Wand – du hast drei Versuche.
+PS|0|*|0|Moonwalk einmal quer durch den ganzen Raum.
+PS|0|*|0|Mach 30 Sekunden lang Schattenboxen gegen einen unsichtbaren Gegner – mit Kommentar.
+PS|0|*|0|Halte 30 Sekunden lang ein volles Glas mit ausgestrecktem Arm, ohne zu kleckern.
+PS|1|*|0|Mach 10 Liegestütze über {flirt}.
+PS|1|*|0|Tanzbattle gegen {o}: je 20 Sekunden, die Gruppe entscheidet. Wer verliert, trinkt.
+
+PK|0|*|0|Nenne in 15 Sekunden 8 Länder, die mit „S“ anfangen.
+PK|0|*|0|Sag das Alphabet rückwärts von Z bis M – ohne Fehler.
+PK|0|*|0|Nenne in 20 Sekunden 5 Hauptstädte von deinem Kontinent.
+PK|0|*|0|Rechne im Kopf: 17 mal 13. Du hast 10 Sekunden.§221
+PK|0|*|0|Zähle in 20 Sekunden 10 Tiere auf, die mit „K“ beginnen.
+PK|0|*|0|Buchstabiere „Donaudampfschifffahrt“ rückwärts.§T-R-H-A-F-F-F-I-H-C-S-F-P-M-A-D-U-A-N-O-D
+PK|0|*|0|Nenne alle 16 deutschen Bundesländer in 40 Sekunden.§Baden-Württemberg, Bayern, Berlin, Brandenburg, Bremen, Hamburg, Hessen, Mecklenburg-Vorpommern, Niedersachsen, Nordrhein-Westfalen, Rheinland-Pfalz, Saarland, Sachsen, Sachsen-Anhalt, Schleswig-Holstein, Thüringen
+PK|0|*|0|Sag dreimal schnell hintereinander und fehlerfrei: „Fischers Fritz fischt frische Fische.“
+PK|0|*|0|Gedächtnistest: {o} nennt dir 7 zufällige Wörter. Wiederhole sie in der richtigen Reihenfolge.
+PK|0|*|0|Erkläre in 30 Sekunden, wie ein Kühlschrank funktioniert – ohne die Wörter „kalt“ und „Strom“.
+PK|0|*|0|Nenne in 20 Sekunden 6 Wörter, die sich auf „Bier“ reimen.
+PK|0|*|0|Wie viele Beine haben 3 Spinnen, 2 Hunde und ein Huhn zusammen? Du hast 10 Sekunden.§34 (24 + 8 + 2)
+PK|0|*|0|Nenne die Planeten unseres Sonnensystems in der richtigen Reihenfolge.§Merkur, Venus, Erde, Mars, Jupiter, Saturn, Uranus, Neptun
+PK|0|*|0|Dichte in 20 Sekunden einen Reim auf den Namen von {o}.
+PK|0|*|0|Welches Wort wird immer falsch geschrieben, wenn man es richtig schreibt?§Das Wort „falsch“
+PK|0|*|0|Ein Schläger und ein Ball kosten zusammen 1,10 €. Der Schläger kostet 1 € mehr als der Ball. Was kostet der Ball?§5 Cent
+PK|0|*|0|Welcher Monat hat 28 Tage?§Alle Monate
+PK|0|*|0|Nenne in 15 Sekunden 5 Automarken aus 5 verschiedenen Ländern.
+PK|0|*|0|Zähle in Dreierschritten von 3 bis 60, ohne zu stocken.
+PK|0|*|0|Was ist 15 % von 80? Du hast 10 Sekunden.§12
+PK|0|*|0|Nenne 5 Sportarten mit Ball in 10 Sekunden – Fußball zählt nicht.
+
+PZ|0|*|0|Mach jeder Person in der Runde ein ehrliches Kompliment.
+PZ|0|*|0|Ruf jemanden aus deiner Familie an und sag, dass du ihn oder sie lieb hast – ohne Grund.
+PZ|0|*|0|Schreib jemandem, mit dem du lange nicht geredet hast, jetzt eine nette Nachricht.
+PZ|0|*|0|Sag {o}, was du an dieser Person am meisten schätzt.
+PZ|0|*|0|Halte einen Trinkspruch auf die Gruppe – mindestens 30 Sekunden und mit Gefühl.
+PZ|0|*|0|Pantomime: Stell einen Film dar, den {o} dir zuflüstert. Die Gruppe hat 60 Sekunden.
+PZ|0|*|0|Tausch für eine Runde die Rolle mit {o}: Du redest und benimmst dich wie diese Person.
+PZ|0|*|0|Organisiere in 30 Sekunden ein Gruppenfoto in einer verrückten Pose.
+PZ|0|*|0|Erzähl eine peinliche Geschichte über dich, die hier noch niemand kennt.
+PZ|0|*|0|Bring der Gruppe in 60 Sekunden einen Tanzschritt bei – alle müssen mitmachen.
+PZ|0|*|0|Sprich die nächsten 3 Runden alle mit „Eure Majestät“ an.
+PZ|0|*|0|Gib {o} einen ernst gemeinten Lebensrat.
+PZ|0|*|0|Erfinde mit {o} in 30 Sekunden einen geheimen Handschlag und führt ihn vor.
+PZ|0|*|0|Sag jeder Person in der Runde, welches Tier sie wäre – und warum.
+PZ|0|*|0|Starte eine Welle am Tisch. Wer zu spät ist, trinkt.
+PZ|1|*|0|Schreib deinem Schwarm oder deiner letzten Bekanntschaft ein Emoji deiner Wahl.
+PZ|1|*|0|{o} diktiert dir eine Sprachnachricht an deinen besten Freund oder deine beste Freundin.
+PZ|1|*|0|Sag jeder Person in der Runde, wer hier am besten zu ihr passen würde.
+
+N|0|*|0|Ich hab noch nie in einer Prüfung geschummelt.
+N|0|*|0|Ich hab noch nie einen ganzen Tag im Schlafanzug verbracht.
+N|0|*|0|Ich hab noch nie so getan, als hätte ich eine Nachricht nicht gesehen.
+N|0|*|0|Ich hab noch nie im Supermarkt etwas gegessen, bevor ich es bezahlt habe.
+N|0|*|0|Ich hab mich noch nie aus der eigenen Wohnung ausgesperrt.
+N|0|*|0|Ich hab noch nie in der Öffentlichkeit geweint.
+N|0|*|0|Ich hab noch nie eine komplette Serienstaffel in einer Nacht geschaut.
+N|0|*|0|Ich hab noch nie einen Strafzettel bekommen.
+N|0|*|0|Ich hab noch nie versucht, in ein fremdes Auto einzusteigen, weil ich es für meins hielt.
+N|0|*|0|Ich hab noch nie heimlich die Pommes von jemand anderem gegessen.
+N|0|*|0|Ich hab noch nie ein Geschenk weiterverschenkt.
+N|0|*|0|Ich hab noch nie „Ja, klar“ gesagt, obwohl ich nichts verstanden hatte.
+N|0|*|0|Ich bin noch nie auf einer Party eingeschlafen.
+N|0|*|0|Ich hab noch nie mehr als 20 Selfies gemacht, um ein einziges zu posten.
+N|0|*|0|Ich hab noch nie blaugemacht.
+N|0|*|0|Ich hab noch nie in einem Hotelzimmer etwas mitgehen lassen.
+N|0|*|0|Ich hab noch nie gesungen, obwohl ich den Text nicht konnte.
+N|1|*|0|Ich hab noch nie jemanden aus dieser Runde attraktiv gefunden.
+N|1|*|0|Ich hab noch nie eine Nachricht an die falsche Person geschickt.
+N|1|*|0|Ich hab noch nie die Ex oder den Ex von jemandem gedatet, den ich kenne.
+N|1|*|0|Ich hab noch nie in einer Beziehung auf einer Dating-App gewischt.
+N|1|*|0|Ich hab noch nie betrunken meinem Ex oder meiner Ex geschrieben.
+N|1|*|0|Ich hatte noch nie einen Filmriss.
+N|1|*|0|Ich hab noch nie jemanden geküsst, dessen Namen ich nicht kannte.
+N|1|*|0|Ich hab noch nie jemanden auf einer Party geküsst und es am nächsten Tag bereut.
+N|1|*|0|Ich hab noch nie gelogen, um aus einem Date herauszukommen.
+N|1|*|0|Ich hab noch nie in einer Bar einen falschen Namen angegeben.
+N|1|*|0|Ich hab noch nie heimlich das Handy meines Partners oder meiner Partnerin durchsucht.
+N|1|*|0|Ich hab noch nie mit jemandem aus dieser Runde geflirtet.
+N|1|*|0|Ich war noch nie nackt baden.
+N|1|*|0|Ich hab noch nie jemanden von der Arbeit oder aus der Uni gedatet.
+N|2|*|0|Ich hatte noch nie Sex an einem öffentlichen Ort.
+N|2|*|0|Ich hatte noch nie einen One-Night-Stand.
+N|2|*|0|Ich hab noch nie mit jemandem aus dieser Runde rumgemacht.
+N|2|*|0|Ich hab noch nie ein Sexspielzeug benutzt.
+N|2|*|0|Ich hab noch nie heiße Nachrichten oder Fotos verschickt.
+N|2|*|0|Ich hab noch nie an einem Abend mit mehr als einer Person rumgemacht.
+N|2|*|0|Ich hatte noch nie Sex im Auto.
+N|2|*|0|Ich hatte noch nie eine Affäre.
+N|2|*|0|Ich hab noch nie mit einer Ex-Person geschlafen, nachdem es aus war.
+N|2|*|0|Ich bin noch nie beim Sex erwischt worden.
+N|2|*|0|Ich hab noch nie Handschellen im Schlafzimmer benutzt.
+
+V|0|*|0|Wer würde bei einer Autopanne am verwirrtesten am Straßenrand stehen?
+V|0|*|0|Wer würde in einem Horrorfilm als Erstes sterben?
+V|0|*|0|Wer würde am ehesten ein Jahr ohne Handy überleben?
+V|0|*|0|Wer würde am ehesten bei einer Quizshow eine Million gewinnen?
+V|0|*|0|Wer würde sich am ehesten im eigenen Wohnort verlaufen?
+V|0|*|0|Wer würde am ehesten aus Versehen berühmt werden?
+V|0|*|0|Wer würde einen Schrank falsch zusammenbauen und trotzdem behaupten, er sei richtig?
+V|0|*|0|Wer würde am ehesten auf einer Hochzeit die Torte umwerfen?
+V|0|*|0|Wer würde eine Zombie-Apokalypse am längsten überleben?
+V|0|*|0|Wer würde am ehesten 100 Jahre alt werden?
+V|0|*|0|Wer würde am ehesten aus Versehen dem Chef eine private Nachricht schicken?
+V|0|*|0|Wer schläft als Erstes ein, wenn wir jetzt einen Film schauen?
+V|0|*|0|Wer würde am ehesten bei einer Castingshow mitmachen?
+V|0|*|0|Wer vergisst am ehesten im Urlaub den Pass?
+V|0|*|0|Wer würde am ehesten eine Pflanze verdursten lassen?
+V|0|*|0|Wer würde am ehesten im Lotto gewinnen und alles in einem Jahr verprassen?
+V|1|*|0|Wer würde am ehesten mit der falschen Person nach Hause gehen?
+V|1|*|0|Wer hat hier die meisten Leichen im Keller?
+V|1|*|0|Wer würde am ehesten zum Ex zurückgehen?
+V|1|*|0|Wer hat den schlechtesten Geschmack bei Dates?
+V|1|*|0|Wer ist am ehesten heimlich in jemanden aus dieser Runde verknallt?
+V|1|*|0|Wer würde am ehesten bei einer Dating-Show mitmachen?
+V|1|*|0|Wer schreibt nachts um drei die peinlichsten Nachrichten?
+V|1|*|0|Wer plant beim ersten Date schon die Hochzeit?
+V|1|*|0|Wer flirtet hier am schlechtesten?
+V|1|*|0|Wer würde am ehesten eine Nacht in einer Zelle verbringen?
+V|2|*|0|Wer hat hier das wildeste Liebesleben?
+V|2|*|0|Wer ist im Bett am ehesten eine echte Überraschung?
+V|2|*|0|Wer würde am ehesten bei einem Dreier mitmachen?
+V|2|*|0|Wer hatte die meisten One-Night-Stands?
+V|2|*|0|Wer würde am ehesten ein Erotik-Profil im Internet eröffnen?
+V|2|*|0|Wer küsst hier vermutlich am besten?
+V|2|*|0|Wer würde am ehesten für eine Wette nackt um den Block rennen?
+
+A|0|*|0|Alle, die heute schon mehr als 3 Getränke hatten, trinken 2 Schlucke.
+A|0|*|0|Wer zuletzt mit dem Finger die eigene Nase berührt, trinkt 3 Schlucke!
+A|0|*|0|Alle mit iPhone trinken einen Schluck. Alle anderen grinsen überlegen.
+A|0|*|0|Die jüngste Person verteilt 4 Schlucke.
+A|0|*|0|Die älteste Person stellt eine Regel auf, die bis zum Spielende gilt.
+A|0|*|0|Alle Singles trinken auf die Freiheit!
+A|0|*|0|Alle, die vergeben sind, trinken auf die Liebe!
+A|0|*|0|Wasserfall! {o} fängt an zu trinken, alle machen mit. Aufhören darfst du erst, wenn die Person vor dir aufhört.
+A|0|*|0|Kategorien: {o} beginnt mit „{kat}“. Reihum nennt jeder etwas Passendes. Wer stockt oder etwas doppelt sagt, trinkt.
+A|0|*|0|Alle, die diese Woche Sport gemacht haben, verteilen 2 Schlucke.
+A|0|*|0|Wer als Letztes aufsteht, trinkt 3 Schlucke!
+A|0|*|0|Stille Post: {o} flüstert einen Satz weiter. Kommt er falsch an, trinkt, wer ihn verbockt hat.
+A|0|*|0|Alle mit blauen Augen trinken 2 Schlucke.
+A|0|*|0|Prost! Alle stoßen an. Wer dabei niemandem in die Augen schaut, trinkt einen Extra-Schluck.
+A|0|*|0|Alle, die heute schon mal ihr Handy gesucht haben, während sie es in der Hand hatten, trinken.
+A|0|*|0|Wer am weitesten weg wohnt, verteilt 3 Schlucke.
+A|0|ms|0|Alle Männer trinken 2 Schlucke – auf die Herren!
+A|0|wl|0|Alle Frauen trinken 2 Schlucke – auf die Damen!
+A|0|sl|0|Regenbogen-Runde: Alle schwulen und lesbischen Spieler verteilen je 3 Schlucke an wen sie wollen.
+A|1|*|0|Alle, die schon mal jemanden aus dieser Runde geküsst haben, trinken.
+A|1|*|0|Alle, die heute Nacht noch Pläne haben, trinken – ihr wisst schon.
+A|1|*|0|Wer zuletzt eine andere Person aus der Runde umarmt, trinkt 3 Schlucke!
+A|1|*|0|Alle, die schon mal ein Date über eine App hatten, trinken 2 Schlucke.
+A|2|*|0|Alle, die gerade keine Unterwäsche tragen, trinken 3 Schlucke. Ehrlich sein!
+A|2|*|0|Alle, die in den letzten 7 Tagen Sex hatten, trinken 2 Schlucke.
+A|2|*|0|Alle, die schon mal im Freien Sex hatten, trinken 3 Schlucke.
+
+D|0|*|0|Schere, Stein, Papier gegen {o} – zwei Gewinnsätze!
+D|0|*|0|Blickduell gegen {o}: Wer zuerst blinzelt oder lacht, verliert.
+D|0|*|0|Daumencatchen gegen {o}!
+D|0|*|0|Wer hält länger die Luft an: {p} oder {o}?
+D|0|*|0|Wortkette gegen {o}: Abwechselnd ein Wort, das mit dem letzten Buchstaben des vorherigen beginnt. Wer stockt, verliert.
+D|0|*|0|Wer nennt schneller 5 Fußballvereine: {p} oder {o}?
+D|0|*|0|Armdrücken gegen {o}!
+D|0|*|0|Wer steht länger auf einem Bein – mit geschlossenen Augen: {p} oder {o}?
+D|0|*|0|Wer schafft in 20 Sekunden mehr Kniebeugen: {p} oder {o}?
+D|0|*|0|Grimassen-Duell gegen {o}: Die Gruppe kürt die schrecklichste Grimasse. Die schönere verliert.
+D|0|*|0|Rap-Battle gegen {o}: Jeder hat 15 Sekunden, die Gruppe entscheidet.
+D|0|*|0|Wer kann länger ernst bleiben, während die Gruppe Witze reißt: {p} oder {o}?
+D|0|*|0|Wer zählt schneller rückwärts von 30 bis 0: {p} oder {o}?
+D|1|*|0|Flirt-Duell um {o2}: {p} und {o} haben je 20 Sekunden, {o2} entscheidet.
+D|1|*|0|Wer bekommt zuerst eine Antwort auf ein „Hey 😊“ an eine beliebige Person: {p} oder {o}?
+D|2|*|0|Kuss-Technik-Duell am eigenen Handrücken: {p} gegen {o}, die Gruppe bewertet.
+
+K|0|*|0|#REAKTION Klatsch-Alarm! Haltet die Hände über den Tisch. Wenn das Handy „Jetzt“ ruft, klatscht alle auf den Tisch. Wer zuletzt klatscht – oder zu früh –, trinkt!
+K|0|*|0|#REAKTION Nasen-Alarm! Wenn das Handy „Jetzt“ ruft, fassen alle an ihre Nase. Wer zuletzt dran ist, trinkt!
+K|0|*|0|#REAKTION Aufspring-Alarm! Wenn das Handy „Jetzt“ ruft, springen alle auf. Die langsamste Person trinkt!
+K|0|*|0|#REAKTION Finger-Alarm! Wenn das Handy „Jetzt“ ruft, zeigen alle auf die Person, die am meisten getrunken hat. Wer zuletzt zeigt, trinkt!
+K|0|*|0|Klatsch-Kategorie: Alle klatschen im Takt – zweimal auf die Oberschenkel, zweimal in die Hände. Im Takt nennt jeder reihum etwas aus „{kat}“. Wer stockt, trinkt.
+K|0|*|0|Klatsch-Kette: {o} klatscht einen Rhythmus vor. Jeder wiederholt ihn und hängt einen Klatscher an. Wer sich vertut, trinkt.
+K|0|*|0|Bis 21: Reihum zählen. Wer 21 sagt, trinkt und darf eine Zahl durch ein Klatschen ersetzen. Dann geht es von vorne los.
+K|0|*|0|Sieben-Klatsch: Reihum zählen. Bei jeder Zahl mit einer 7 oder die durch 7 teilbar ist, wird geklatscht statt gesprochen. Wer patzt, trinkt.
+K|0|*|0|Daumenkönig: {o} darf ab jetzt jederzeit heimlich den Daumen auf den Tisch legen. Wer es zuletzt bemerkt und nachmacht, trinkt.
+
+R|0|*|0|{p} ist jetzt Fragenmeister. Wer eine Frage von {p} beantwortet, trinkt einen Schluck.§3
+R|0|*|0|Niemand darf „Ja“ oder „Nein“ sagen. Wer es doch tut, trinkt.§3
+R|0|*|0|{p} darf nur noch flüstern. Jedes laute Wort kostet einen Schluck.§2
+R|0|*|0|Getrunken wird nur noch mit links. Falsche Hand bedeutet einen Extra-Schluck.§4
+R|0|*|0|Keiner darf Namen sagen. Erwischt? Trinken!§3
+R|0|*|0|{p} und {o} sind Trinkbuddys: Wenn einer trinkt, trinkt der andere mit.§4
+R|0|*|0|Vor jedem Schluck muss man „Prost, Majestät!“ sagen. Vergessen kostet einen Schluck.§3
+R|0|*|0|Fluchen verboten! Jedes Schimpfwort kostet 2 Schlucke.§3
+R|0|*|0|Wer aufs Handy schaut, trinkt einen Schluck – außer dem Moderator-Handy.§4
+R|0|*|0|Alles, was {p} sagt, muss sich reimen. Kein Reim, ein Schluck.§2
+R|0|*|0|Nach jedem Schluck muss man laut „Muh!“ machen.§3
+R|0|*|0|Niemand darf das Wort „trinken“ sagen. Wer es tut – trinkt.§3
+R|1|*|0|{p} und {flirt} prosten sich bei jedem Schluck zu und schauen sich dabei tief in die Augen.§3
+R|1|*|0|Wer lacht, macht einer Person seiner Wahl ein Kompliment – oder trinkt.§3
+R|2|*|0|Jedes Mal, wenn {p} trinkt, gibt es von {flirt} einen Kuss auf die Wange – wenn beide wollen.§3
+
+Q|0|*|0|Welches Tier hat drei Herzen?§Der Krake (Oktopus)
+Q|0|*|0|Wie viele Knochen hat ein erwachsener Mensch ungefähr?§Rund 206
+Q|0|*|0|Welches Land hat die meisten Einwohner der Welt?§Indien (seit 2023, knapp vor China)
+Q|0|*|0|Wie viele Kontinente gibt es?§Sieben (Afrika, Antarktika, Asien, Australien, Europa, Nord- und Südamerika)
+Q|0|*|0|Welcher Planet ist der heißeste in unserem Sonnensystem?§Die Venus
+Q|0|*|0|Welches Gas macht den größten Teil unserer Luft aus?§Stickstoff (etwa 78 %)
+Q|0|*|0|In welchem Jahr fiel die Berliner Mauer?§1989
+Q|0|*|0|Wie viele Zähne hat ein Erwachsener normalerweise – mit Weisheitszähnen?§32
+Q|0|*|0|Woraus wird Tequila hergestellt?§Aus der Blauen Agave
+Q|0|*|0|Welches ist das größte Organ des Menschen?§Die Haut
+Q|0|*|0|Welches ist das flächenmäßig größte Land der Welt?§Russland
+Q|0|*|0|Wie viele Minuten hat ein Tag?§1440
+Q|0|*|0|Welches chemische Zeichen hat Gold?§Au
+Q|0|*|0|Wie viele Bundesländer hat Österreich?§9
+Q|0|*|0|Welcher Vogel kann rückwärts fliegen?§Der Kolibri
+Q|0|*|0|Wie heißt der höchste Berg Deutschlands – und wie hoch ist er ungefähr?§Die Zugspitze, rund 2962 Meter
+Q|0|*|0|Welcher ist der größte Kontinent?§Asien
+Q|0|*|0|Was ist schwerer: ein Kilo Federn oder ein Kilo Bier?§Beides wiegt gleich viel
+Q|0|*|0|Wie viele Saiten hat eine normale Gitarre?§6
+Q|0|*|0|Welche Farbe hat die Zunge einer Giraffe?§Dunkel – blauschwarz bis lila
+Q|0|*|0|Welche Kräuterpflanze gehört unbedingt in einen Mojito?§Minze
+Q|0|*|0|Wie viele Spieler einer Mannschaft stehen beim Fußball gleichzeitig auf dem Platz?§11
+Q|0|*|0|Wie viele Ecken hat ein Würfel?§8
+Q|0|*|0|Aus welchen vier Zutaten darf Bier nach dem deutschen Reinheitsgebot bestehen?§Wasser, Malz, Hopfen und Hefe
+Q|0|*|0|Welches Land hat die Form eines Stiefels?§Italien
+Q|0|*|0|Was misst ein Seismograf?§Erdbeben bzw. Bodenerschütterungen
+# Imposter: Wort§Kategorie
+I|0|*|0|Pizza§Essen
+I|0|*|0|Sushi§Essen
+I|0|*|0|Schokolade§Essen
+I|0|*|0|Spaghetti§Essen
+I|0|*|0|Pommes§Essen
+I|0|*|0|Banane§Essen
+I|0|*|0|Döner§Essen
+I|0|*|0|Eis§Essen
+I|0|*|0|Popcorn§Essen
+I|0|*|0|Käse§Essen
+I|0|*|0|Hund§Tiere
+I|0|*|0|Katze§Tiere
+I|0|*|0|Elefant§Tiere
+I|0|*|0|Giraffe§Tiere
+I|0|*|0|Pinguin§Tiere
+I|0|*|0|Hai§Tiere
+I|0|*|0|Affe§Tiere
+I|0|*|0|Pferd§Tiere
+I|0|*|0|Schlange§Tiere
+I|0|*|0|Biene§Tiere
+I|0|*|0|Strand§Orte
+I|0|*|0|Krankenhaus§Orte
+I|0|*|0|Flughafen§Orte
+I|0|*|0|Schule§Orte
+I|0|*|0|Kino§Orte
+I|0|*|0|Supermarkt§Orte
+I|0|*|0|Bibliothek§Orte
+I|0|*|0|Zoo§Orte
+I|0|*|0|Friedhof§Orte
+I|0|*|0|Fitnessstudio§Orte
+I|0|*|0|Handy§Gegenstände
+I|0|*|0|Regenschirm§Gegenstände
+I|0|*|0|Zahnbürste§Gegenstände
+I|0|*|0|Spiegel§Gegenstände
+I|0|*|0|Kerze§Gegenstände
+I|0|*|0|Schlüssel§Gegenstände
+I|0|*|0|Brille§Gegenstände
+I|0|*|0|Kopfkissen§Gegenstände
+I|0|*|0|Gitarre§Gegenstände
+I|0|*|0|Fahrrad§Gegenstände
+I|0|*|0|Fußball§Freizeit & Sport
+I|0|*|0|Schwimmen§Freizeit & Sport
+I|0|*|0|Tennis§Freizeit & Sport
+I|0|*|0|Skifahren§Freizeit & Sport
+I|0|*|0|Yoga§Freizeit & Sport
+I|0|*|0|Karaoke§Freizeit & Sport
+I|0|*|0|Camping§Freizeit & Sport
+I|0|*|0|Bowling§Freizeit & Sport
+I|0|*|0|Schach§Freizeit & Sport
+I|0|*|0|Tanzen§Freizeit & Sport
+
+# Pantomime (M): Begriff
+M|0|*|0|Zähne putzen
+M|0|*|0|Pinguin
+M|0|*|0|Känguru
+M|0|*|0|Elefant
+M|0|*|0|Schlangenbeschwörer
+M|0|*|0|Angeln
+M|0|*|0|Skifahren
+M|0|*|0|Boxkampf
+M|0|*|0|Staubsaugen
+M|0|*|0|Selfie machen
+M|0|*|0|Zombie
+M|0|*|0|Vampir
+M|0|*|0|Roboter
+M|0|*|0|Orchester dirigieren
+M|0|*|0|Bergsteigen
+M|0|*|0|Baby wickeln
+M|0|*|0|Zwiebeln schneiden
+M|0|*|0|Angst vor einer Spinne
+M|0|*|0|Fahrstunde
+M|0|*|0|Astronaut
+M|0|*|0|Tauziehen
+M|0|*|0|Popcorn im Kino
+M|0|*|0|Hexe
+M|0|*|0|Gewichtheben
+M|0|*|0|Barfuß auf Lego treten
+M|0|*|0|Handy verloren
+M|0|*|0|Flugzeug
+M|0|*|0|Waschmaschine
+M|0|*|0|Zahnarzt
+M|0|*|0|Giraffe
+M|1|*|0|Erstes Date
+M|1|*|0|Betrunken nach Hause kommen
+M|1|*|0|Peinlicher Tanz im Club
+M|1|*|0|Kater am Morgen
+M|1|*|0|Heiratsantrag
+M|1|*|0|Beim Fremdgehen erwischt
+M|1|*|0|Flirten an der Bar
+M|2|*|0|Striptease
+M|2|*|0|Kondom
+M|2|*|0|One-Night-Stand
+M|2|*|0|Lapdance
+M|2|*|0|Kamasutra

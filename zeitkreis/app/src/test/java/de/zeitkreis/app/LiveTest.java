@@ -1,0 +1,28 @@
+package de.zeitkreis.app;
+
+import static org.junit.Assert.*;
+import java.time.*;
+import java.util.*;
+import org.json.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.Config;
+
+/** Prüft die Online-Dienste mit dem echten App-Code. Nur mit ZK_LIVE=1. */
+@RunWith(RobolectricTestRunner.class) @Config(sdk = 34)
+public class LiveTest {
+    Store st;
+    @Before public void up() { Assume.assumeTrue("1".equals(System.getenv("ZK_LIVE"))); TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin")); Store.resetForTest(); st = Store.get(RuntimeEnvironment.getApplication()); }
+    static void show(String n, List<Discover.Item> l) { System.out.println(n + ": " + l.size()); for (Discover.Item i : l.subList(0, Math.min(4, l.size()))) System.out.println("   " + Instant.ofEpochMilli(i.start).atZone(ZoneId.of("Europe/Berlin")).toLocalDateTime() + " | " + i.title + " | " + i.place + " | " + i.url); }
+    @Test public void geo() throws Exception { for (String q : new String[]{"Köln", "Wien", "Zürich", "München", "Paris"}) { JSONObject o = Discover.search(q).get(0); System.out.println(o); assertEquals(q, o.getString("n")); if (!q.equals("Paris")) assertFalse(q, o.getString("r").isEmpty()); } }
+    @Test public void weather() throws Exception { S.cities(new ArrayList<>(Discover.search("Köln").subList(0, 1))); Weather.refresh(st); Map<LocalDate, String[]> m = Weather.get(st); System.out.println("Wetter " + m.size() + " " + Arrays.toString(m.get(LocalDate.now()))); assertTrue(m.size() >= 13); }
+    @Test public void school() { S.put("country", "DE"); S.put("region", "NW"); S.put("school", true); Holidays.clear(); Holidays.fetch(st, 2026); int n = 0; for (Holidays.Day d : Holidays.year(st, 2026)) if (d.src == Occ.SCHOOL) { n++; System.out.println("Ferien " + d.name + " " + d.from + " bis " + d.to); } assertTrue(n >= 4); }
+    @Test public void holidaysAbroadAndOfflineCheck() throws Exception {
+        S.put("country", "CH"); S.put("region", "ZH"); Holidays.clear(); Holidays.fetch(st, 2026); StringBuilder s = new StringBuilder(); int n = 0; for (Holidays.Day d : Holidays.year(st, 2026)) if (d.src == Occ.HOLIDAY) { n++; s.append(d.name).append(", "); } System.out.println("ZH " + s); assertTrue(n >= 7);
+        // Offline-Regeln für Deutschland und Österreich gegen Nager.Date
+        for (String c : new String[]{"DE", "AT"}) for (int y : new int[]{2026, 2027}) { String j = Net.get("https://date.nager.at/api/v3/PublicHolidays/" + y + "/" + c); for (String[] r : c.equals("DE") ? Holidays.DE : new String[][]{{"", ""}}) { Set<LocalDate> a = new TreeSet<>(), b = new TreeSet<>(); for (Holidays.Day d : Holidays.offline(c, r[0], y)) a.add(d.from); for (Holidays.Day d : Holidays.nager(j, c, r[0])) b.add(d.from); if (!a.equals(b)) System.out.println("ABWEICHUNG " + c + r[0] + y + " App " + a + " Nager " + b); } }
+    }
+    @Test public void football() throws Exception { show("Fußball Köln", Discover.football("Köln")); show("Fußball Dortmund", Discover.football("Dortmund")); assertFalse(Discover.football("Dortmund").isEmpty()); }
+    @Test public void mobilizon() throws Exception { S.put("discKm", 50); for (String q : new String[]{"Köln", "Berlin", "Lyon"}) show("Mobilizon " + q, Discover.mobilizon(Discover.search(q).get(0))); }
+}

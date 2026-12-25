@@ -1,0 +1,116 @@
+package de.zeitkreis.app;
+
+import java.time.*;
+import java.util.*;
+import org.json.*;
+
+/** Ein Termin oder Merkzettel. Ganztägig: start/end sind UTC-Mitternacht, end ist exklusiv. */
+final class Ev {
+    static final class Note { String id, by, name, text; long at; }
+
+    String id = UUID.randomUUID().toString(), cal = "", title = "", loc = "", note = "", url = "", rrule = "", by = "", byName = "";
+    String tz = ZoneId.systemDefault().getId();
+    boolean allDay, pin, del, memo, done;
+    long start, end, upd;
+    int color;
+    final TreeSet<Long> ex = new TreeSet<>();
+    final List<Integer> rem = new ArrayList<>();
+    final List<Note> comments = new ArrayList<>();
+    /** Mitglied -> "ja|vielleicht|nein" + Tab + Name + Tab + Zeit */
+    final TreeMap<String, String> going = new TreeMap<>();
+
+    ZoneId zone() {
+        if (allDay) return ZoneOffset.UTC;
+        try { return ZoneId.of(tz); } catch (Exception e) { return ZoneId.systemDefault(); }
+    }
+
+    JSONObject json() {
+        try {
+            JSONObject o = new JSONObject().put("id", id).put("t", title).put("s", start).put("e", end).put("u", upd).put("tz", tz);
+            if (!loc.isEmpty()) o.put("l", loc);
+            if (!note.isEmpty()) o.put("n", note);
+            if (!url.isEmpty()) o.put("w", url);
+            if (!rrule.isEmpty()) o.put("r", rrule);
+            if (!by.isEmpty()) o.put("b", by).put("bn", byName);
+            if (allDay) o.put("a", 1);
+            if (pin) o.put("p", 1);
+            if (del) o.put("d", 1);
+            if (memo) o.put("m", 1);
+            if (done) o.put("x", 1);
+            if (color != 0) o.put("c", color);
+            if (!ex.isEmpty()) o.put("ex", new JSONArray(ex));
+            if (!rem.isEmpty()) o.put("rm", new JSONArray(rem));
+            if (!going.isEmpty()) o.put("g", new JSONObject(going));
+            if (!comments.isEmpty()) {
+                JSONArray a = new JSONArray();
+                for (Note n : comments) a.put(new JSONObject().put("i", n.id).put("b", n.by).put("n", n.name).put("t", n.text).put("a", n.at));
+                o.put("k", a);
+            }
+            return o;
+        } catch (JSONException e) { throw new IllegalStateException(e); }
+    }
+
+    static Ev of(JSONObject o, String cal) {
+        Ev e = new Ev();
+        e.cal = cal;
+        e.id = o.optString("id", e.id); e.title = o.optString("t"); e.start = o.optLong("s"); e.end = o.optLong("e"); e.upd = o.optLong("u");
+        e.tz = o.optString("tz", e.tz); e.loc = o.optString("l"); e.note = o.optString("n"); e.url = o.optString("w"); e.rrule = o.optString("r");
+        e.by = o.optString("b"); e.byName = o.optString("bn"); e.color = o.optInt("c");
+        e.allDay = o.optInt("a") == 1; e.pin = o.optInt("p") == 1; e.del = o.optInt("d") == 1; e.memo = o.optInt("m") == 1; e.done = o.optInt("x") == 1;
+        JSONArray a = o.optJSONArray("ex");
+        if (a != null) for (int i = 0; i < a.length(); i++) e.ex.add(a.optLong(i));
+        a = o.optJSONArray("rm");
+        if (a != null) for (int i = 0; i < a.length(); i++) e.rem.add(a.optInt(i));
+        a = o.optJSONArray("k");
+        if (a != null) for (int i = 0; i < a.length(); i++) {
+            JSONObject c = a.optJSONObject(i);
+            if (c == null) continue;
+            Note n = new Note();
+            n.id = c.optString("i"); n.by = c.optString("b"); n.name = c.optString("n"); n.text = c.optString("t"); n.at = c.optLong("a");
+            e.comments.add(n);
+        }
+        JSONObject g = o.optJSONObject("g");
+        if (g != null) for (Iterator<String> it = g.keys(); it.hasNext(); ) { String k = it.next(); e.going.put(k, g.optString(k)); }
+        return e;
+    }
+
+    Ev copy() { return of(json(), cal); }
+
+    private static long goingAt(String s) {
+        try { return Long.parseLong(s.substring(s.lastIndexOf('\t') + 1)); } catch (Exception e) { return 0; }
+    }
+
+    /** Zusammenführen zweier Stände: Felder nach Zeitstempel, Kommentare und Zusagen vereinigt. Reihenfolge egal. */
+    static Ev merge(Ev a, Ev b) {
+        boolean first = a.upd != b.upd ? a.upd > b.upd : core(a).compareTo(core(b)) >= 0;
+        Ev w = (first ? a : b).copy(), l = first ? b : a;
+        Set<String> have = new HashSet<>();
+        for (Note n : w.comments) have.add(n.id);
+        for (Note n : l.comments) if (have.add(n.id)) w.comments.add(n);
+        Collections.sort(w.comments, (x, y) -> x.at != y.at ? Long.compare(x.at, y.at) : x.id.compareTo(y.id));
+        for (Map.Entry<String, String> g : l.going.entrySet()) {
+            String o = w.going.get(g.getKey());
+            long x = goingAt(g.getValue()), y = o == null ? -1 : goingAt(o);
+            if (x > y || x == y && g.getValue().compareTo(o) > 0) w.going.put(g.getKey(), g.getValue());
+        }
+        return w;
+    }
+
+    private static String core(Ev e) {
+        Ev c = e.copy(); c.comments.clear(); c.going.clear();
+        return c.canon();
+    }
+
+    /** Vergleichbare Textform, unabhängig von der Schlüsselreihenfolge. */
+    String canon() {
+        JSONObject o = json();
+        StringBuilder s = new StringBuilder();
+        for (String k : "id t s e u tz l n w r b bn a p d m x c ex rm k".split(" ")) s.append(k).append('=').append(o.opt(k)).append(';');
+        return s.append(going).toString();
+    }
+
+    boolean matches(String q) {
+        q = q.toLowerCase(Locale.ROOT);
+        return (title + "\n" + loc + "\n" + note).toLowerCase(Locale.ROOT).contains(q);
+    }
+}

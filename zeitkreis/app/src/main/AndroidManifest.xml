@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.READ_CALENDAR"/>
+  <uses-permission android:name="android.permission.WRITE_CALENDAR"/>
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
+  <uses-feature android:name="android.hardware.location" android:required="false"/>
+  <uses-feature android:name="android.hardware.location.network" android:required="false"/>
+  <queries><intent><action android:name="android.speech.action.RECOGNIZE_SPEECH"/></intent></queries>
+  <application android:name=".App" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:allowBackup="true" android:fullBackupContent="@xml/backup" android:dataExtractionRules="@xml/backup_rules" android:supportsRtl="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.APP_CALENDAR"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="content"/><data android:scheme="file"/><data android:mimeType="text/calendar"/><data android:mimeType="text/x-vcalendar"/><data android:mimeType="application/ics"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="webcal"/><data android:scheme="webcals"/><data android:scheme="zeitkreis"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="content" android:host="com.android.calendar"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="content" android:host="com.android.calendar" android:mimeType="time/epoch"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:mimeType="vnd.android.cursor.item/event"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/calendar"/><data android:mimeType="application/ics"/><data android:mimeType="text/plain"/></intent-filter>
+    </activity>
+    <activity android:name=".EditActivity" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.INSERT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="vnd.android.cursor.dir/event"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.EDIT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="vnd.android.cursor.item/event"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.EDIT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="vnd.android.cursor.dir/event"/></intent-filter>
+    </activity>
+    <activity android:name=".EventActivity" android:exported="false"/>
+    <activity android:name=".CalsActivity" android:exported="false"/>
+    <activity android:name=".CalActivity" android:exported="false"/>
+    <activity android:name=".SearchActivity" android:exported="false"/>
+    <activity android:name=".FreeActivity" android:exported="false"/>
+    <activity android:name=".SettingsActivity" android:exported="false"/>
+    <activity android:name=".WelcomeActivity" android:exported="false"/>
+    <activity android:name=".WidgetConfig" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/></intent-filter></activity>
+    <provider android:name=".Files" android:authorities="de.zeitkreis.app.files" android:exported="false" android:grantUriPermissions="true"/>
+    <receiver android:name=".Receiver" android:exported="false">
+      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.TIME_SET"/></intent-filter>
+    </receiver>
+    <service android:name=".Job" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+    <service android:name=".AgendaService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>
+    <receiver android:name=".Widgets$Month" android:exported="true" android:label="@string/w_month"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_month"/></receiver>
+    <receiver android:name=".Widgets$Week" android:exported="true" android:label="@string/w_week"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_week"/></receiver>
+    <receiver android:name=".Widgets$Agenda" android:exported="true" android:label="@string/w_agenda"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_agenda"/></receiver>
+    <receiver android:name=".Widgets$Next" android:exported="true" android:label="@string/w_next"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_next"/></receiver>
+  </application>
+</manifest>

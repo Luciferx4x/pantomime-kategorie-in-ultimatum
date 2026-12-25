@@ -1,0 +1,153 @@
+package de.zeitkreis.app;
+
+import static org.junit.Assert.*;
+import java.nio.charset.StandardCharsets;
+import java.time.*;
+import java.util.*;
+import org.json.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.Config;
+
+@RunWith(RobolectricTestRunner.class) @Config(sdk = 34)
+public class CoreTest {
+    static final ZoneId Z = ZoneId.of("Europe/Berlin");
+    @Before public void tz() { TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin")); S.init(RuntimeEnvironment.getApplication()); }
+    static long t(int y, int m, int d, int h, int mi) { return LocalDateTime.of(y, m, d, h, mi).atZone(Z).toInstant().toEpochMilli(); }
+
+    @Test public void rruleLikeDateutil() throws Exception {
+        JSONArray a = new JSONArray(new String(Net.all(getClass().getResourceAsStream("/rrule.json"), 1 << 24), StandardCharsets.UTF_8));
+        int bad = 0;
+        for (int i = 0; i < a.length(); i++) {
+            JSONArray c = a.getJSONArray(i);
+            Ev e = new Ev(); e.tz = "Europe/Berlin"; e.rrule = c.getString(0); e.start = e.end = c.getLong(1);
+            List<Long> exp = new ArrayList<>(); for (int j = 0; j < c.getJSONArray(4).length(); j++) exp.add(c.getJSONArray(4).getLong(j));
+            List<Long> got = Recur.starts(e, c.getLong(2), c.getLong(3));
+            if (!got.equals(exp) && bad++ < 8) System.out.println("RRULE " + c.getString(0) + " ab " + Instant.ofEpochMilli(e.start).atZone(Z) + "\n erwartet " + show(exp) + "\n bekam    " + show(got));
+        }
+        assertEquals(0, bad);
+    }
+    static String show(List<Long> l) { StringBuilder s = new StringBuilder(l.size() + ":"); for (long t : l.subList(0, Math.min(6, l.size()))) s.append(Instant.ofEpochMilli(t).atZone(Z).toLocalDateTime()).append(' '); return s.toString(); }
+
+    @Test public void seriesSpanningWindowAndExdate() {
+        Ev e = new Ev(); e.tz = "Europe/Berlin"; e.rrule = "FREQ=WEEKLY"; e.start = t(2025, 1, 3, 22, 0); e.end = t(2025, 1, 5, 10, 0);
+        assertEquals(1, Recur.starts(e, t(2025, 3, 9, 0, 0), t(2025, 3, 10, 0, 0)).size());
+        e.ex.add(t(2025, 3, 7, 22, 0));
+        assertEquals(0, Recur.starts(e, t(2025, 3, 9, 0, 0), t(2025, 3, 10, 0, 0)).size());
+        String cut = Recur.endBefore(e.rrule, t(2025, 2, 7, 22, 0)); e.rrule = cut;
+        assertEquals(5, Recur.starts(e, 0, t(2026, 1, 1, 0, 0)).size());
+    }
+
+    @Test public void icsRoundTripAndForeignFiles() {
+        String g = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VTIMEZONE\r\nTZID:W. Europe Standard Time\r\nBEGIN:STANDARD\r\nDTSTART:16010101T030000\r\nRRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=10\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n"
+                + "BEGIN:VEVENT\r\nUID:a1\r\nDTSTART;TZID=\"W. Europe Standard Time\":20260105T090000\r\nDTEND;TZID=W. Europe Standard Time:20260105T093000\r\nRRULE:FREQ=WEEKLY;BYDAY=MO\r\nEXDATE;TZID=W. Europe Standard Time:20260112T090000\r\nSUMMARY:Team\\, Runde\\nzwei\r\nLOCATION:Köln\r\nBEGIN:VALARM\r\nTRIGGER:-PT15M\r\nDESCRIPTION:Falsch\r\nEND:VALARM\r\nEND:VEVENT\r\n"
+                + "BEGIN:VEVENT\r\nUID:a1\r\nRECURRENCE-ID;TZID=W. Europe Standard Time:20260119T090000\r\nDTSTART;TZID=W. Europe Standard Time:20260119T140000\r\nDURATION:PT1H\r\nSUMMARY:Ver\r\n schoben\r\nEND:VEVENT\r\n"
+                + "BEGIN:VEVENT\r\nUID:b\r\nDTSTART;VALUE=DATE:20260220\r\nDTEND;VALUE=DATE:20260223\r\nSUMMARY:Urlaub\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:c\r\nDTSTART:20260301T100000Z\r\nSUMMARY:UTC\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:d\r\nSTATUS:CANCELLED\r\nDTSTART:20260301T100000Z\r\nSUMMARY:weg\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        List<Ev> l = Ics.parse(g);
+        assertEquals(4, l.size());
+        Ev a = l.get(0);
+        assertEquals("Team, Runde\nzwei", a.title); assertEquals("Köln", a.loc); assertEquals("", a.note); assertEquals(Arrays.asList(15), a.rem);
+        assertEquals(t(2026, 1, 5, 9, 0), a.start); assertEquals("verschobener und gelöschter Tag fehlen in der Serie", 2, Recur.starts(a, t(2026, 1, 1, 0, 0), t(2026, 1, 27, 0, 0)).size());
+        assertEquals("Verschoben", l.get(1).title); assertEquals(3600000, l.get(1).end - l.get(1).start);
+        assertTrue(l.get(2).allDay); assertEquals(3 * 86400000L, l.get(2).end - l.get(2).start);
+        assertEquals(t(2026, 3, 1, 11, 0), l.get(3).start);
+        a.note = "Lang; mit Komma, Zeile\nneu und Ümläuten 🎉🎉🎉 " + new String(new char[60]).replace("\0", "äö");
+        String w = Ics.write("Tést", l);
+        for (String s : w.split("\r\n")) assertTrue(s, s.getBytes(StandardCharsets.UTF_8).length <= 75);
+        List<Ev> b = Ics.parse(w);
+        for (int i = 0; i < 4; i++) { Ev x = l.get(i), y = b.get(i); assertEquals(x.title, y.title); assertEquals(x.note, y.note); assertEquals(x.start, y.start); assertEquals(x.end, y.end); assertEquals(x.rrule, y.rrule); assertEquals(x.ex, y.ex); assertEquals(x.allDay, y.allDay); assertEquals(x.rem, y.rem); }
+    }
+
+    private void q(String s, String title, String loc, long start, int min, String rule) {
+        Ev e = Quick.parse(s, LocalDateTime.of(2026, 1, 7, 10, 0)); // Mittwoch
+        assertEquals(s, title, e.title); assertEquals(s, loc, e.loc); assertEquals(s, Instant.ofEpochMilli(start).atZone(Z), Instant.ofEpochMilli(e.start).atZone(Z)); assertEquals(s, min, (e.end - e.start) / 60000); assertEquals(s, rule, e.rrule);
+    }
+    @Test public void quickEntry() {
+        q("Morgen 15 Uhr Zahnarzt", "Zahnarzt", "", t(2026, 1, 8, 15, 0), 60, "");
+        q("Freitag 18:30 bis 20 Uhr Kino in Köln", "Kino", "Köln", t(2026, 1, 9, 18, 30), 90, "");
+        q("jeden Montag 18 Uhr Training", "Training", "", t(2026, 1, 12, 18, 0), 60, "FREQ=WEEKLY;BYDAY=MO");
+        q("am 24.12. um 19 Uhr Essen bei Oma", "Essen", "Oma", t(2026, 12, 24, 19, 0), 60, "");
+        q("heute Abend um 8 Uhr Spieleabend", "Spieleabend", "", t(2026, 1, 7, 20, 0), 60, "");
+        q("übermorgen von 9 bis 17 Uhr Umzug", "Umzug", "", t(2026, 1, 9, 9, 0), 480, "");
+        q("in 2 Wochen 14 Uhr 30 Friseur", "Friseur", "", t(2026, 1, 21, 14, 30), 60, "");
+        q("um halb 9 Bus", "Bus", "", t(2026, 1, 8, 8, 30), 60, "");
+        q("3. März 16 Uhr Lena 2 Stunden", "Lena", "", t(2026, 3, 3, 16, 0), 120, "");
+        Ev e = Quick.parse("15.2.2027 Geburtstag Papa", LocalDateTime.of(2026, 1, 7, 10, 0));
+        assertTrue(e.allDay); assertEquals("Geburtstag Papa", e.title); assertEquals(LocalDate.of(2027, 2, 15).toEpochDay() * 86400000L, e.start);
+        assertEquals("Morgenkreis", Quick.parse("Morgenkreis", LocalDateTime.of(2026, 1, 7, 10, 0)).title);
+        for (String s : new String[]{"", "99.99.", "25 Uhr", "um 12:99", "bis", "jeden", "in 999 Monaten x"}) Quick.parse(s, LocalDateTime.now());
+    }
+
+    private static Set<String> hol(String c, String r, int y) { Set<String> s = new TreeSet<>(); for (Holidays.Day d : Holidays.offline(c, r, y)) s.add(d.from.toString()); return s; }
+    @Test public void holidays() {
+        assertEquals(LocalDate.of(2026, 4, 5), Holidays.easter(2026)); assertEquals(LocalDate.of(2038, 4, 25), Holidays.easter(2038)); assertEquals(LocalDate.of(2024, 3, 31), Holidays.easter(2024));
+        int[] n = {12, 13, 10, 12, 10, 10, 10, 11, 10, 11, 11, 12, 11, 11, 10, 11};
+        for (int i = 0; i < 16; i++) assertEquals(Holidays.DE[i][1], n[i], hol("DE", Holidays.DE[i][0], 2026).size());
+        assertTrue(hol("DE", "SN", 2026).contains("2026-11-18")); assertTrue(hol("DE", "NW", 2026).contains("2026-06-04")); assertEquals(13, hol("AT", "", 2026).size());
+        Map<String, LocalDate> s = new HashMap<>(); for (Holidays.Day d : Holidays.special(2026)) s.put(d.name, d.from);
+        assertEquals(LocalDate.of(2026, 5, 10), s.get("Muttertag")); assertEquals(LocalDate.of(2026, 11, 29), s.get("1. Advent")); assertEquals(LocalDate.of(2026, 2, 16), s.get("Rosenmontag")); assertEquals(LocalDate.of(2026, 3, 29), s.get("Beginn der Sommerzeit"));
+    }
+
+    @Test public void inviteCodeAndCrypto() throws Exception {
+        for (int i = 0; i < 300; i++) { String k = Sync.newKey(), c = Sync.code(k); assertEquals(34, c.length()); assertEquals(k, Sync.keyFrom("Komm in unseren Kalender „Familie“\n\n" + c + "\n")); assertEquals(k, Sync.keyFrom(c.toLowerCase().replace("-", " "))); assertEquals(k, Sync.keyFrom("zeitkreis://join/" + c)); }
+        String k = Sync.newKey(), c = Sync.code(k);
+        char x = c.charAt(0) == 'A' ? 'B' : 'A';
+        assertNull(Sync.keyFrom(x + c.substring(1))); assertNull(Sync.keyFrom("Treffen morgen um acht im Park mit allen"));
+        byte[] b = Sync.seal(k, "Hällo 🎉"); assertEquals("Hällo 🎉", Sync.open(k, b)); b[20] ^= 1;
+        try { Sync.open(k, b); fail(); } catch (java.security.GeneralSecurityException ok) { }
+    }
+
+    @Test public void mergeConverges() {
+        Random r = new Random(3);
+        for (int i = 0; i < 400; i++) {
+            Ev base = new Ev(); base.title = "x"; base.upd = 5; base.start = 1000; base.end = 2000;
+            Ev[] v = new Ev[3];
+            for (int j = 0; j < 3; j++) {
+                v[j] = base.copy();
+                if (r.nextBoolean()) { v[j].title = "t" + r.nextInt(3); v[j].upd = 5 + r.nextInt(3); }
+                if (r.nextInt(4) == 0) { v[j].del = true; v[j].upd = 7; }
+                if (r.nextBoolean()) { Ev.Note n = new Ev.Note(); n.id = "n" + j; n.by = "g" + j; n.name = "N"; n.text = "hi" + j; n.at = r.nextInt(3); v[j].comments.add(n); }
+                if (r.nextBoolean()) v[j].going.put("g" + r.nextInt(2), (r.nextBoolean() ? "ja" : "nein") + "\tN\t" + r.nextInt(3));
+            }
+            String a = Ev.merge(Ev.merge(v[0], v[1]), v[2]).canon(), b = Ev.merge(v[2], Ev.merge(v[1], v[0])).canon(), c = Ev.merge(Ev.merge(v[1], v[2]), v[0]).canon();
+            assertEquals(a, b); assertEquals(a, c); assertEquals(a, Ev.of(Ev.merge(Ev.merge(v[0], v[1]), v[2]).json(), "").canon());
+        }
+    }
+
+    @Test public void updaterParsing() throws Exception {
+        assertEquals("https://github.com/a/b/releases/latest/download/version.json", Updater.resolve("a/b")); assertEquals("https://github.com/a/b/releases/latest/download/version.json", Updater.resolve("https://github.com/a/b/")); assertEquals("https://x.de/v.json", Updater.resolve("https://x.de/v.json"));
+        Updater.Info i = Updater.parse("{\"versionCode\":2,\"versionName\":\"1.1\",\"url\":\"Zeitkreis.apk\",\"sha256\":\"AB\"}", "https://x.de/z/version.json");
+        assertEquals("https://x.de/z/Zeitkreis.apk", i.url); assertEquals("ab", i.sha);
+        try { Updater.parse("{\"versionCode\":2,\"url\":\"http://x.de/a.apk\",\"sha256\":\"AB\"}", "https://x.de/"); fail(); } catch (java.io.IOException ok) { }
+    }
+
+    @Test public void remindersAndRepo() {
+        Store.resetForTest(); Store st = Store.get(RuntimeEnvironment.getApplication());
+        String cal = st.cals().get(0).id;
+        Ev e = new Ev(); e.cal = cal; e.title = "Serie"; e.start = t(2026, 1, 5, 9, 0); e.end = e.start + 3600000; e.rrule = "FREQ=DAILY"; e.rem.add(30); e.rem.add(1440); st.save(e);
+        Ev f = new Ev(); f.cal = cal; f.title = "Ganz"; f.allDay = true; f.start = LocalDate.of(2026, 1, 8).toEpochDay() * 86400000L; f.end = f.start + 86400000L; f.rem.add(0); f.rem.add(1440); st.save(f);
+        List<Rem.Hit> h = Rem.hits(st, t(2026, 1, 7, 0, 0), t(2026, 1, 8, 0, 0));
+        List<String> s = new ArrayList<>(); for (Rem.Hit x : h) s.add(x.ev.title + " " + Instant.ofEpochMilli(x.at).atZone(Z).toLocalDateTime());
+        assertEquals(Arrays.asList("Serie 2026-01-07T08:30", "Serie 2026-01-07T09:00", "Ganz 2026-01-07T09:00"), s);
+        S.put("region", "NW"); Holidays.clear();
+        List<Occ> o = Repo.range(RuntimeEnvironment.getApplication(), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 8));
+        assertEquals(1 + 4 + 1, o.size()); assertEquals("Neujahr", o.get(0).title);
+        Store.resetForTest(); assertEquals(2, Store.get(RuntimeEnvironment.getApplication()).events(cal).size());
+    }
+
+    @Test public void backupRoundTrip() throws Exception {
+        Store.resetForTest(); Store st = Store.get(RuntimeEnvironment.getApplication());
+        Ev e = new Ev(); e.cal = st.cals().get(0).id; e.title = "Bleibt"; e.start = 1; e.end = 2; st.save(e); S.put("accent", 0xFF123456); S.put("cellText", 13);
+        String b = st.backup(); st.delete(e); S.put("cellText", 9); assertEquals(0, st.events(e.cal).size());
+        st.restore(b); assertEquals("Bleibt", st.events(e.cal).get(0).title); assertEquals(13, S.num("cellText", 0)); assertEquals(0xFF123456, S.num("accent", 0));
+    }
+
+    @Test public void eventParsers() throws Exception {
+        assertEquals("u4pruyd", Discover.geohash(57.64911, 10.40744)); // bekanntes Beispiel
+        List<Discover.Item> l = Discover.parseMobilizon("{\"data\":{\"searchEvents\":{\"elements\":[{\"uuid\":\"a\",\"title\":\"Fest\",\"url\":\"https://x\",\"beginsOn\":\"2027-01-05T18:00:00Z\",\"endsOn\":null,\"physicalAddress\":{\"description\":\"Halle\",\"street\":null,\"locality\":\"Köln\"}}]}}}");
+        assertEquals("Halle, Köln", l.get(0).place); assertEquals(t(2027, 1, 5, 19, 0), l.get(0).start);
+        l = Discover.parseTm("{\"_embedded\":{\"events\":[{\"id\":\"1\",\"name\":\"Konzert\",\"url\":\"https://t\",\"dates\":{\"start\":{\"localDate\":\"2027-02-01\",\"dateTime\":\"2027-02-01T19:00:00Z\"}},\"_embedded\":{\"venues\":[{\"name\":\"Lanxess Arena\",\"city\":{\"name\":\"Köln\"}}]}}]}}");
+        assertEquals("Lanxess Arena, Köln", l.get(0).place); assertEquals(t(2027, 2, 1, 20, 0), l.get(0).start); assertTrue(Discover.parseTm("{\"page\":{}}").isEmpty());
+    }
+}
