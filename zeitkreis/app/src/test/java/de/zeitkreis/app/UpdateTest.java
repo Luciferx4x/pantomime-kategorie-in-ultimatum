@@ -36,6 +36,23 @@ public class UpdateTest {
         S.p.edit().remove("tmp_updAsk").commit(); allow(true); Updater.opened(a); t = dialog(); assertTrue(t, t.contains("Installieren") && t.contains("Neues"));
         ShadowDialog.getLatestDialog().dismiss(); S.p.edit().remove("tmp_updAsk").commit(); S.put("autoUpdate", false); Updater.opened(a); assertEquals("ausgeschaltet", "", dialog());
     }
+    /** Fertig geladen, Finger auf Installieren: das Fenster des Handys geht auf und darf die neue APK lesen, nicht die eigene. */
+    @Test public void window() throws Exception {
+        java.io.File d = new java.io.File(app.getCacheDir(), "share"); d.mkdirs(); byte[] b = "neue Version".getBytes("UTF-8");
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(d, "update.apk"))) { o.write(b); }
+        Updater.Info i = new Updater.Info(); i.code = 99; i.name = "9.9"; i.url = "https://127.0.0.1:1/x.apk"; i.sha = Sync.hex(java.security.MessageDigest.getInstance("SHA-256").digest(b));
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        while (shadowOf(app).getNextStartedActivity() != null) { }
+        allow(false); Updater.start(a, i); dialog(); Intent q = shadowOf(app).getNextStartedActivity(); assertEquals(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, q.getAction());
+        allow(true); Updater.resumed(a); dialog(); q = shadowOf(app).getNextStartedActivity(); assertNotNull("geht nach der Erlaubnis von selbst weiter", q);
+        assertEquals(Intent.ACTION_VIEW, q.getAction()); assertEquals("application/vnd.android.package-archive", q.getType()); assertTrue((q.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+        Robolectric.setupContentProvider(Files.class, "de.zeitkreis.app.files");
+        try (java.io.InputStream in = app.getContentResolver().openInputStream(q.getData())) { assertArrayEquals(b, Net.all(in, 1000)); }
+    }
+    @Test public void xiaomi() throws Exception {
+        shadowOf(app.getPackageManager()).setInstallSourceInfo(app.getPackageName(), app.getPackageName(), app.getPackageName()); allow(true);
+        org.robolectric.shadows.ShadowBuild.setManufacturer("Xiaomi"); assertFalse(Updater.silent(app)); assertTrue(Updater.how(app).contains("Xiaomi"));
+    }
     @Test public void silent() throws Exception {
         allow(true); assertFalse("von Hand installiert", Updater.silent(app));
         shadowOf(app.getPackageManager()).setInstallSourceInfo(app.getPackageName(), app.getPackageName(), app.getPackageName());

@@ -30,42 +30,75 @@ final class Updater {
         return i;
     }
     /** null = aktuell. */
-    static Info check() throws Exception {
+    static Info check() throws Exception { Info i = newest(); return i.code > BuildConfig.VERSION_CODE ? i : null; }
+    static Info newest() throws Exception {
         String u = resolve(source());
         if (!u.startsWith("https://")) throw new IOException("Es ist noch kein Update-Server eingetragen");
-        Info i = parse(Net.get(u), u);
-        return i.code > BuildConfig.VERSION_CODE ? i : null;
+        return parse(Net.get(u), u);
     }
 
-    static void install(Context c, Info i) throws Exception {
+    /** Lädt die APK und prüft sie. Liegt sie schon da, geht es sofort weiter. */
+    private static synchronized File load(Context c, Info i) throws Exception {
+        File d = new File(c.getCacheDir(), "share"), f = new File(d, Files.UPDATE), t = new File(d, "update.tmp"); d.mkdirs();
+        if (f.exists() && sha(new FileInputStream(f), null).equals(i.sha)) return f;
+        HttpURLConnection h = Net.open(i.url);
+        try { if (!sha(h.getInputStream(), new FileOutputStream(t)).equals(i.sha)) throw new IOException("Prüfsumme stimmt nicht, Update abgebrochen"); } finally { h.disconnect(); }
+        if (!t.renameTo(f)) throw new IOException("Kein Platz zum Speichern");
+        return f;
+    }
+    private static String sha(InputStream in, OutputStream out) throws Exception {
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        try (InputStream x = in; OutputStream y = out) { byte[] b = new byte[65536]; for (int n; (n = x.read(b)) > 0; ) { md.update(b, 0, n); if (y != null) y.write(b, 0, n); } }
+        return Sync.hex(md.digest());
+    }
+    /** Das normale Installationsfenster des Handys. Xiaomi (HyperOS, MIUI) weist die andere Art stillschweigend ab. */
+    static Intent window(Context c) {
+        android.net.Uri u = Files.update(c);
+        for (String p : new String[]{"com.miui.packageinstaller", "com.google.android.packageinstaller", "com.android.packageinstaller"}) try { c.grantUriPermission(p, u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (RuntimeException ignored) { }
+        Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(Intent.EXTRA_INSTALLER_PACKAGE_NAME, c.getPackageName());
+        i.setClipData(ClipData.newRawUri("", u));
+        return i;
+    }
+    /** Mit Fenster, wenn Android sowieso fragt; vor Android 7 nimmt das Fenster keine Datei aus der App an. */
+    static void install(Context c, Info i, boolean quiet) throws Exception {
+        File f = load(c, i);
+        if (quiet || Build.VERSION.SDK_INT < 24) { session(c, f); return; }
+        if (App.visible > 0) try { c.startActivity(window(c)); return; } catch (ActivityNotFoundException e) { session(c, f); return; }
+        Rem.notify(c, 7, Rem.CH_SHARED, "Update " + i.name + " ist bereit", "Tippen zum Installieren. Deine Termine bleiben erhalten.", window(c));
+    }
+    private static void session(Context c, File f) throws Exception {
         PackageInstaller pi = c.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         p.setAppPackageName(c.getPackageName());
         if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
         int id = pi.createSession(p);
         try (PackageInstaller.Session s = pi.openSession(id)) {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            HttpURLConnection h = Net.open(i.url);
-            try (InputStream in = h.getInputStream(); OutputStream out = s.openWrite("app", 0, -1)) {
-                byte[] b = new byte[65536];
-                for (int n; (n = in.read(b)) > 0; ) { out.write(b, 0, n); md.update(b, 0, n); }
-                s.fsync(out);
-            } finally { h.disconnect(); }
-            if (!Sync.hex(md.digest()).equals(i.sha)) { s.abandon(); throw new IOException("Prüfsumme stimmt nicht, Update abgebrochen"); }
-            int f = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-            s.commit(PendingIntent.getBroadcast(c, id, new Intent(c, Receiver.class).setAction("install"), f).getIntentSender());
+            try (InputStream in = new FileInputStream(f); OutputStream out = s.openWrite("app", 0, f.length())) { byte[] b = new byte[65536]; for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n); s.fsync(out); }
+            int x = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            s.commit(PendingIntent.getBroadcast(c, id, new Intent(c, Receiver.class).setAction("install"), x).getIntentSender());
         } catch (Exception e) { try { pi.abandonSession(id); } catch (RuntimeException ignored) { } throw e; }
     }
+
+    private static Info waiting; // Erlaubnis fehlt noch
+    /** Jemand hat auf Installieren getippt. Fehlt die Erlaubnis, geht es nach dem Einschalten von selbst weiter. */
+    static void start(Activity a, Info i) {
+        if (!allowed(a)) { waiting = i; askPermission(a); return; }
+        waiting = null;
+        Ui.toast(a, "Update wird geladen ...");
+        Net.bg.execute(() -> run(a.getApplicationContext(), i, true));
+    }
+    static void resumed(Activity a) { Info i = waiting; if (i != null && allowed(a)) start(a, i); }
 
     static boolean allowed(Context c) { return Build.VERSION.SDK_INT < 26 || c.getPackageManager().canRequestPackageInstalls(); }
     static void askPermission(Activity a) { if (Build.VERSION.SDK_INT >= 26) a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName()))); }
 
+    static boolean xiaomi() { return (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(java.util.Locale.ROOT).matches(".*(xiaomi|redmi|poco|blackshark).*"); }
     /** Ab Android 12 geht es ohne Nachfrage, wenn Zeitkreis sich schon einmal selbst installiert hat. */
     static boolean silent(Context c) {
-        if (Build.VERSION.SDK_INT < 31 || !allowed(c) || S.on("tmp_updLoud", false)) return false;
+        if (Build.VERSION.SDK_INT < 31 || xiaomi() || !allowed(c) || S.on("tmp_updLoud", false)) return false;
         try { return c.getPackageName().equals(c.getPackageManager().getInstallSourceInfo(c.getPackageName()).getInstallingPackageName()); } catch (android.content.pm.PackageManager.NameNotFoundException e) { return false; }
     }
-    static String how(Context c) { return !allowed(c) ? "Braucht unten einmal deine Erlaubnis" : silent(c) ? "Läuft von selbst, sobald du die App verlässt" : Build.VERSION.SDK_INT >= 31 ? "Beim nächsten Update tippst du einmal auf „Installieren“, danach geht es von selbst" : "Android fragt bei jedem Update einmal nach"; }
+    static String how(Context c) { return !allowed(c) ? "Braucht unten einmal deine Erlaubnis" : silent(c) ? "Läuft von selbst, sobald du die App verlässt" : xiaomi() ? "Meldet sich von selbst, du tippst nur auf „Installieren“. Xiaomi erlaubt es nicht ganz ohne Tippen" : Build.VERSION.SDK_INT >= 31 && !S.on("tmp_updLoud", false) ? "Beim nächsten Update tippst du einmal auf „Installieren“, danach geht es von selbst" : "Android fragt bei jedem Update einmal nach"; }
 
     private static volatile Info ready;
     private static boolean busy;
@@ -86,8 +119,8 @@ final class Updater {
             a.runOnUiThread(() -> {
                 if (a.isFinishing() || App.visible == 0 || !a.hasWindowFocus() || !ask(f, "tmp_updAsk")) return;
                 String t = f.notes.isEmpty() ? "Deine Termine bleiben erhalten." : f.notes;
-                if (!allowed(a)) Ui.confirm(a, "Version " + f.name + " ist da", t + "\n\nDamit Zeitkreis sich selbst aktualisieren darf, schalte auf der nächsten Seite „Installation erlauben“ ein.", "Weiter", () -> { S.p.edit().remove("tmp_updAsk").apply(); askPermission(a); });
-                else Ui.confirm(a, "Version " + f.name + " ist da", t, "Installieren", () -> { Ui.toast(a, "Update wird geladen ..."); Net.bg.execute(() -> run(a.getApplicationContext(), f, true)); });
+                if (!allowed(a)) Ui.confirm(a, "Version " + f.name + " ist da", t + "\n\nDamit Zeitkreis sich selbst aktualisieren darf, schalte auf der nächsten Seite „Installation erlauben“ ein.", "Weiter", () -> start(a, f));
+                else Ui.confirm(a, "Version " + f.name + " ist da", t, "Installieren", () -> start(a, f));
             });
         });
     }
@@ -98,7 +131,7 @@ final class Updater {
     }
     private static void run(Context c, Info i, boolean say) {
         synchronized (Updater.class) { if (busy) return; busy = true; }
-        try { install(c, i); } catch (Exception e) { if (say) new Handler(Looper.getMainLooper()).post(() -> android.widget.Toast.makeText(c, "Update nicht möglich: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show()); }
+        try { install(c, i, !say && silent(c)); } catch (Exception e) { if (say) new Handler(Looper.getMainLooper()).post(() -> android.widget.Toast.makeText(c, "Update nicht möglich: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show()); }
         finally { synchronized (Updater.class) { busy = false; } }
     }
 
