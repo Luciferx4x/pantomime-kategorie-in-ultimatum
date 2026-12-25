@@ -12,6 +12,28 @@ import org.robolectric.annotation.Config;
 
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 34)
 public class CoreTest {
+    @Test public void eventKinds() throws Exception {
+        String[][] t = {{"MEETING", "Konzert im K (F)", "konzert"}, {"", "Weihnachtskonzert", "konzert"}, {"MEETING", "Jam Session au Music bar", "konzert"}, {"KONZERT", "GALLIUM CUT", "konzert"}, {"Music", "Coldplay", "konzert"}, {"Music", "90er Party mit DJ Tom", "party"},
+                {"MEETING", "Silvesterparty am Rhein", "party"}, {"", "Ü30 im Alten Wartesaal", "party"}, {"PARTY", "Tresen", "party"}, {"", "Biesdorfer Blütenfest", "fest"}, {"", "Schöneberger Kürbisfest", "fest"}, {"", "Weihnachtsmarkt am Dom", "fest"}, {"Arts & Theatre", "Faust", "fest"}, {"MEETING", "Film im K(P) 'El Topo'", "fest"},
+                {"MEETING", "Stadtlauf Köln", "sport"}, {"SPORTS", "Lauf", "sport"}, {"", "Tischtennis für alle", "sport"}, {"", "Kaffee und Kuchen", "sonst"}, {"", "Manifest lesen", "sonst"}, {"", "Vorlesung Physik", "sonst"}, {"MEETING", "Reihe zum Arbeitsmarkt", "sonst"}, {"", "Bücherbabys – die literarische Krabbelgruppe", "sonst"}, {"", "Festplatte retten", "sonst"}, {"", "Vorlesen mit dem Kamishibai-Erzähltheater", "sonst"}, {"", "Adjektive üben", "sonst"}};
+        for (String[] x : t) assertEquals(x[1], x[2], Discover.category(x[0], x[1]));
+        String[][] c = {{"15 bis 16 Uhr", "15:00", "16:00"}, {"15:30 bis 17:30 Uhr", "15:30", "17:30"}, {"Um 11 Uhr", "11:00", "13:00"}, {"3 Termine:<br /> 14 bis 14:30 Uhr<br /> 14:30 bis 15 Uhr", "14:00", "14:30"}, {"Fr 14-22 Uhr\nSa 12-22 Uhr", "14:00", "22:00"}, {"03.07.2026 17:00-24:00 Uhr\n04.07.2026 10-24 Uhr", "17:00", "00:00"}, {"FR 04.12.2026 16:00-22:00\nSA 05.12.2026 14:00-22:00", "16:00", "22:00"}, {"ganztags", "10:00", "18:00"}, {"19.30 Uhr", "19:30", "21:30"}};
+        for (String[] x : c) { Discover.Item d = new Discover.Item(); assertTrue(Discover.when(d, "2026-07-03", "", x[0])); ZoneId z = ZoneId.of("Europe/Berlin"); assertEquals(x[0], x[1], Instant.ofEpochMilli(d.start).atZone(z).toLocalTime().toString()); assertEquals(x[0], x[2], Instant.ofEpochMilli(d.end).atZone(z).toLocalTime().toString()); assertTrue(d.end > d.start && d.end - d.start < 86400000L); }
+        assertFalse(Discover.when(new Discover.Item(), "", "", ""));
+    }
+
+    /** Eine Version ohne Bilder ändert den Termin: Bilder bleiben. Bewusstes Entfernen gewinnt. Reihenfolge egal. */
+    @Test public void picturesMerge() throws Exception {
+        String p = "0123456789abcdef0123456789abcdef";
+        Ev a = new Ev(); a.id = "x"; a.title = "A"; a.upd = 4; a.picsSet = true; a.pics.add(p);
+        org.json.JSONObject o = a.json(); o.remove("pi"); Ev same = Ev.of(o, ""); o.put("t", "B").put("u", 5); Ev old = Ev.of(o, "");
+        for (Ev m : new Ev[]{Ev.merge(a, old), Ev.merge(old, a)}) { assertEquals("B", m.title); assertEquals(Arrays.asList(p), m.pics); }
+        assertEquals(1, Ev.merge(a, same).pics.size()); assertEquals(1, Ev.merge(same, a).pics.size()); assertNotEquals(a.canon(), same.canon());
+        Ev r = a.copy(); r.pics.clear(); r.upd = 6;
+        assertTrue(Ev.merge(a, r.copy()).pics.isEmpty()); assertTrue(Ev.merge(r.copy(), a).pics.isEmpty());
+        o.put("pi", new org.json.JSONArray().put("../../data/calendars").put(p).put(p)); assertEquals("nur echte Namen", Arrays.asList(p), Ev.of(o, "").pics);
+    }
+
     static final ZoneId Z = ZoneId.of("Europe/Berlin");
     @Before public void tz() { TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin")); S.init(RuntimeEnvironment.getApplication()); }
     static long t(int y, int m, int d, int h, int mi) { return LocalDateTime.of(y, m, d, h, mi).atZone(Z).toInstant().toEpochMilli(); }

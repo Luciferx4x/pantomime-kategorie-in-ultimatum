@@ -18,7 +18,7 @@ public class TimeTreeTest {
     static final ZoneId Z = ZoneId.of("Europe/Berlin");
     ServerSocket h; android.app.Application app; Store st;
     final List<String> log = Collections.synchronizedList(new ArrayList<>());
-    volatile boolean expired, broken; String base;
+    volatile boolean expired, broken; String base; volatile String place = "Köln";
     static long t(int y, int m, int d, int hh, int mi) { return LocalDateTime.of(y, m, d, hh, mi).atZone(Z).toInstant().toEpochMilli(); }
     static long u(int y, int m, int d) { return LocalDate.of(y, m, d).toEpochDay() * 86400000L; }
     static JSONObject ev(String id, String title, long a, long b) throws JSONException { return new JSONObject().put("uuid", id).put("title", title).put("start_at", a).put("end_at", b).put("all_day", false).put("start_timezone", "Europe/Berlin").put("end_timezone", "Europe/Berlin").put("updated_at", 5).put("category", 1).put("type", 0).put("note", JSONObject.NULL).put("location", JSONObject.NULL).put("deactivated_at", JSONObject.NULL); }
@@ -49,7 +49,7 @@ public class TimeTreeTest {
                 else if (p.startsWith("/calendar/13/")) out = "{\"events\":[],\"chunk\":false,\"since\":1}";
                 else if (p.endsWith("/events/sync")) {
                     JSONArray a = new JSONArray();
-                    a.put(ev("e1", "Zahnarzt", t(2027, 1, 5, 15, 0), t(2027, 1, 5, 16, 0)).put("label_id", 3).put("note", "Karte\nmitnehmen; bitte").put("location", "Köln").put("alerts", new JSONArray().put(30)));
+                    a.put(ev("e1", "Zahnarzt", t(2027, 1, 5, 15, 0), t(2027, 1, 5, 16, 0)).put("label_id", 3).put("note", "Karte\nmitnehmen; bitte").put("location", place).put("alerts", new JSONArray().put(30)));
                     a.put(ev("e2", "Urlaub", u(2027, 2, 1), u(2027, 2, 3)).put("all_day", true).put("start_timezone", "UTC").put("end_timezone", "UTC"));
                     a.put(ev("e3", "Training", t(2027, 3, 22, 18, 0), t(2027, 3, 22, 19, 0)).put("recurrences", new JSONArray().put("RRULE:FREQ=WEEKLY;UNTIL=20270412").put("EXDATE:20270405T160000Z")));
                     a.put(ev("e4", "Notiz", 1, 1).put("category", 2)); a.put(ev("e5", "Geburtstag", 1, 1).put("type", 1)); a.put(ev("e6", "Weg", 1, 1).put("deactivated_at", 7)); a.put(new JSONObject().put("uuid", "kaputt"));
@@ -85,6 +85,21 @@ public class TimeTreeTest {
         for (Object v : S.p.getAll().values()) assertFalse(String.valueOf(v).contains("richtig")); for (Object v : app.getSharedPreferences("geraet", 0).getAll().values()) assertFalse(String.valueOf(v).contains("richtig"));
         assertFalse("Sitzung nicht in der Sicherung", st.backup().contains("\"s1\""));
         for (String s : log) assertTrue("nur lesen: " + s, s.startsWith("GET ") || s.equals("PUT /auth/email/signin"));
+
+        // Hier geändert: bleibt beim Abgleich, Neues aus TimeTree kommt trotzdem an
+        String cal = c.get(0).id;
+        Ev m = by(st.events(cal), "Zahnarzt").copy(); m.title = "Zahnarzt Dr. Weiß"; m.rem.add(60); st.save(m);
+        Ev w = by(st.events(cal), "Urlaub").copy(); w.start += 86400000L; w.end += 86400000L; st.save(w);
+        st.delete(by(st.events(cal), "Seite zwei"));
+        Ev own = new Ev(); own.cal = cal; own.title = "Nur hier"; st.save(own);
+        place = "Bonn"; Job.subs(st, true);
+        Ev n1 = by(st.events(cal), "Zahnarzt Dr. Weiß"); assertEquals("Ort folgt der Quelle", "Bonn", n1.loc); assertEquals(Arrays.asList(30, 60), n1.rem); assertTrue(n1.ownRem()); assertNull(by(st.events(cal), "Zahnarzt"));
+        assertEquals(u(2027, 2, 2), by(st.events(cal), "Urlaub").start); assertNull("gelöscht bleibt gelöscht", by(st.events(cal), "Seite zwei")); assertNotNull(by(st.events(cal), "Nur hier"));
+        Store.resetForTest(); st = Store.get(app); place = "Trier"; Job.subs(st, true); assertEquals("auch nach Neustart", "Trier", by(st.events(cal), "Zahnarzt Dr. Weiß").loc);
+        st.original(cal, n1.id); assertEquals("Trier", by(st.events(cal), "Zahnarzt").loc); st.original(cal, null); assertNotNull(by(st.events(cal), "Seite zwei")); assertEquals(u(2027, 2, 1), by(st.events(cal), "Urlaub").start);
+        st.delete(by(st.events(cal), "Nur hier")); assertEquals(4, st.events(cal).size()); assertFalse(by(st.events(cal), "Zahnarzt").ownRem());
+        // In einen eigenen Kalender verschieben: hier weg, dort ohne Bezug zur Quelle
+        st.move(by(st.events(cal), "Training").copy(), st.writable().get(0).id); Job.subs(st, true); assertNull(by(st.events(cal), "Training")); assertEquals("", by(st.events(st.writable().get(0).id), "Training").orig); st.original(cal, null);
 
         expired = true; Job.subs(st, true);
         assertFalse(TimeTree.on(app)); assertEquals("alter Stand bleibt", 4, st.events(c.get(0).id).size());

@@ -93,7 +93,11 @@ final class Store {
             if (m == null) return;
             Ev old = m.get(e.id);
             e.upd = Math.max(System.currentTimeMillis(), old == null ? 0 : old.upd + 1);
-            if (e.by.isEmpty()) { e.by = S.myId(); e.byName = S.myName(); }
+            Cal k = cals.get(e.cal);
+            boolean sub = k != null && k.sub();
+            e.orig = !sub ? "" : old == null ? "-" : old.orig.isEmpty() ? old.json().toString() : old.orig;
+            if (!sub && e.by.isEmpty()) { e.by = S.myId(); e.byName = S.myName(); }
+            e.picsSet = true;
             m.put(e.id, e);
             saveEvs(e.cal);
         }
@@ -104,8 +108,8 @@ final class Store {
     void delete(Ev e) {
         Ev d = e.copy();
         Cal c = cal(e.cal);
-        if (c != null && c.shared()) {
-            d.del = true; d.title = ""; d.note = ""; d.loc = ""; d.url = ""; d.rrule = ""; d.comments.clear(); d.going.clear(); d.ex.clear(); d.rem.clear();
+        if (c != null && (c.shared() || c.sub() && !e.orig.equals("-"))) { // im Abo gemerkt, sonst käme er beim nächsten Abgleich zurück
+            d.del = true; d.title = ""; d.note = ""; d.loc = ""; d.url = ""; d.rrule = ""; d.comments.clear(); d.going.clear(); d.ex.clear(); d.rem.clear(); d.pics.clear();
             save(d);
         } else {
             synchronized (this) { Map<String, Ev> m = evs.get(e.cal); if (m != null) m.remove(e.id); saveEvs(e.cal); }
@@ -119,6 +123,17 @@ final class Store {
         if (old != null) delete(old);
         n.id = UUID.randomUUID().toString(); n.cal = to; n.del = false;
         save(n);
+    }
+
+    /** Eigene Änderungen in einem Abo verwerfen; id = null: im ganzen Kalender. */
+    void original(String cal, String id) {
+        synchronized (this) {
+            Map<String, Ev> m = evs.get(cal);
+            if (m == null) return;
+            for (Ev e : new ArrayList<>(m.values())) if ((id == null || id.equals(e.id)) && !e.orig.isEmpty() && !e.orig.equals("-")) try { m.put(e.id, Ev.of(new JSONObject(e.orig), cal)); } catch (JSONException ignored) { }
+            saveEvs(cal);
+        }
+        changed();
     }
 
     /** Kommentar oder Zusage: ändert den Zeitstempel des Termins nicht, damit nichts überschrieben wird. */
@@ -135,8 +150,15 @@ final class Store {
         synchronized (this) {
             LinkedHashMap<String, Ev> m = evs.get(cal);
             if (m == null) return 0;
-            if (replace) m.clear();
-            for (Ev e : l) { e.cal = cal; if (e.upd == 0) e.upd = System.currentTimeMillis(); if (m.put(e.id, e) == null) n++; }
+            Map<String, Ev> prev = new LinkedHashMap<>();
+            if (replace) { prev.putAll(m); m.clear(); }
+            for (Ev e : l) {
+                e.cal = cal;
+                Ev p = prev.remove(e.id);
+                if (p != null) { e.comments.clear(); e.comments.addAll(p.comments); }
+                if (p != null && !p.orig.isEmpty() && !p.orig.equals("-")) e = Ev.rebase(p, e);
+                if (e.upd == 0) e.upd = System.currentTimeMillis(); if (m.put(e.id, e) == null) n++; }
+            for (Ev p : prev.values()) if (!p.orig.isEmpty() && !p.del) m.put(p.id, p); // hier Angelegtes oder Geändertes nie wegwerfen
             saveEvs(cal);
         }
         changed();
@@ -173,12 +195,26 @@ final class Store {
         JSONObject o = new JSONObject().put("zeitkreis", 1).put("settings", S.export());
         JSONArray a = new JSONArray();
         for (Cal c : cals()) { JSONArray x = new JSONArray(); for (Ev e : events(c.id)) x.put(e.json()); a.put(new JSONObject().put("cal", c.json()).put("events", x)); }
+        JSONObject p = new JSONObject();
+        long sum = 0;
+        missing = 0;
+        for (Cal c : cals()) for (Ev e : events(c.id)) for (String id : e.pics) if (!p.has(id)) try {
+            if (sum + Pics.file(ctx, id).length() > PICS || !Pics.has(ctx, id)) { missing++; continue; }
+            byte[] b = Pics.read(ctx, id); sum += b.length;
+            p.put(id, android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP));
+        } catch (IOException x) { missing++; }
+        if (p.length() > 0) o.put("pics", p);
         return o.put("cals", a).toString();
     }
+    /** So viele Bilder passen in eine Sicherung; missing = beim letzten Mal ausgelassen. */
+    private static final long PICS = 24 << 20;
+    int missing;
     void restore(String s) throws JSONException {
         JSONObject o = new JSONObject(s);
         if (o.optInt("zeitkreis") != 1) throw new JSONException("Keine Zeitkreis-Sicherung");
         S.restore(o.getJSONObject("settings"));
+        JSONObject p = o.optJSONObject("pics");
+        if (p != null) for (Iterator<String> it = p.keys(); it.hasNext(); ) { String id = it.next(); try { if (Pics.valid(id)) Pics.accept(ctx, id, android.util.Base64.decode(p.getString(id), 0)); } catch (IOException | IllegalArgumentException ignored) { } }
         JSONArray a = o.getJSONArray("cals");
         for (int i = 0; i < a.length(); i++) {
             Cal c = Cal.of(a.getJSONObject(i).getJSONObject("cal"));

@@ -43,6 +43,7 @@ public class Job extends JobService {
     }
     /** Abonnierte Kalender-Links. */
     static void subs(Store st, boolean force) {
+        Pics.clean(st);
         if (TimeTree.on(st.ctx)) {
             long now = System.currentTimeMillis();
             if (force || now - S.p.getLong("tmp_ttList", 0) > S.num("subHours", 6) * 3600000L) try { TimeTree.discover(st.ctx, st); S.p.edit().putLong("tmp_ttList", now).apply(); } catch (Exception ignored) { }

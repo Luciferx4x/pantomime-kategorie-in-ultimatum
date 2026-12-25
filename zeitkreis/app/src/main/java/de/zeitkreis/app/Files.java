@@ -27,6 +27,10 @@ public class Files extends ContentProvider {
         String n = name.replaceAll("[^\\p{L}\\d ._-]", "").trim();
         try { return share(c, put(c, (n.isEmpty() ? "Termin" : n.substring(0, Math.min(40, n.length()))) + ".ics", Ics.write(name, l).getBytes(StandardCharsets.UTF_8)), "text/calendar", "Kalenderdatei teilen"); } catch (IOException e) { throw new UncheckedIOException(e); }
     }
+    static Intent sharePic(Context c, byte[] b) throws IOException { return share(c, put(c, "Bild.jpg", b), "image/jpeg", "Bild teilen"); }
+    /** Leere Datei, in die nur die Kamera-App schreiben darf. */
+    static Uri camera(Context c) { cameraFile(c).getParentFile().mkdirs(); cameraFile(c).delete(); return uri(c, "kamera.jpg"); }
+    static File cameraFile(Context c) { return new File(new File(c.getCacheDir(), "share"), "kamera.jpg"); }
     static Intent shareBackup(Context c, String s) throws IOException { return share(c, put(c, "Zeitkreis-Sicherung-" + java.time.LocalDate.now() + ".json", s.getBytes(StandardCharsets.UTF_8)), "application/json", "Sicherung speichern oder senden"); }
     static Intent shareApp(Context c) { return share(c, uri(c, "Zeitkreis-" + BuildConfig.VERSION_NAME + ".apk"), "application/vnd.android.package-archive", "Zeitkreis weitergeben"); }
 
@@ -35,13 +39,13 @@ public class Files extends ContentProvider {
         if (n == null || n.contains("/") || n.contains("..")) throw new FileNotFoundException();
         return n.endsWith(".apk") ? new File(getContext().getApplicationInfo().sourceDir) : new File(new File(getContext().getCacheDir(), "share"), n);
     }
-    @Override public ParcelFileDescriptor openFile(Uri u, String m) throws FileNotFoundException { if (!m.equals("r")) throw new FileNotFoundException("nur lesen"); return ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.MODE_READ_ONLY); }
+    @Override public ParcelFileDescriptor openFile(Uri u, String m) throws FileNotFoundException { if (!m.equals("r") && "kamera.jpg".equals(u.getLastPathSegment())) return ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.parseMode(m)); if (!m.equals("r")) throw new FileNotFoundException("nur lesen"); return ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.MODE_READ_ONLY); }
     @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
         MatrixCursor c = new MatrixCursor(new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE});
         try { c.addRow(new Object[]{u.getLastPathSegment(), file(u).length()}); } catch (FileNotFoundException ignored) { }
         return c;
     }
-    @Override public String getType(Uri u) { String n = "" + u.getLastPathSegment(); return n.endsWith(".ics") ? "text/calendar" : n.endsWith(".apk") ? "application/vnd.android.package-archive" : "application/json"; }
+    @Override public String getType(Uri u) { String n = "" + u.getLastPathSegment(); return n.endsWith(".ics") ? "text/calendar" : n.endsWith(".jpg") ? "image/jpeg" : n.endsWith(".apk") ? "application/vnd.android.package-archive" : "application/json"; }
     @Override public boolean onCreate() { return true; }
     @Override public Uri insert(Uri u, ContentValues v) { return null; }
     @Override public int delete(Uri u, String s, String[] a) { return 0; }

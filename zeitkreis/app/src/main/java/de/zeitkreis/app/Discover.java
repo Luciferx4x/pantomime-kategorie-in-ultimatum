@@ -7,12 +7,38 @@ import org.json.*;
 /** Veranstaltungen in der Nähe: Mobilizon (offen), OpenLigaDB (Fußball) und Ticketmaster (mit eigenem Gratis-Schlüssel). */
 final class Discover {
     static final class Item {
-        String id = "", title = "", place = "", city = "", url = "", src = "";
+        String id = "", title = "", place = "", city = "", url = "", src = "", cat = "";
         long start, end;
-        JSONObject json() throws JSONException { return new JSONObject().put("i", id).put("t", title).put("p", place).put("c", city).put("u", url).put("q", src).put("s", start).put("e", end); }
-        static Item of(JSONObject o) { Item d = new Item(); d.id = o.optString("i"); d.title = o.optString("t"); d.place = o.optString("p"); d.city = o.optString("c"); d.url = o.optString("u"); d.src = o.optString("q"); d.start = o.optLong("s"); d.end = o.optLong("e"); return d; }
+        JSONObject json() throws JSONException { return new JSONObject().put("i", id).put("t", title).put("p", place).put("c", city).put("u", url).put("q", src).put("k", cat).put("s", start).put("e", end); }
+        static Item of(JSONObject o) { Item d = new Item(); d.id = o.optString("i"); d.title = o.optString("t"); d.place = o.optString("p"); d.city = o.optString("c"); d.url = o.optString("u"); d.src = o.optString("q"); d.start = o.optLong("s"); d.end = o.optLong("e"); d.cat = o.optString("k"); if (d.cat.isEmpty()) d.cat = category(d.src.equals("Fußball") ? "SPORT" : "", d.title); return d; }
+        /** Märkte und Ausstellungen über viele Tage: nur unter Entdecken, sonst wäre der Kalender voll davon. */
+        boolean lasting() { return end - start > 3 * 86400000L; }
+        boolean on() { return !S.set("discCatOff").contains(cat); }
         Occ occ() { Occ o = new Occ(); o.src = Occ.DISCOVER; o.title = title; o.loc = place; o.start = start; o.end = end; o.info = url; o.color = S.num("discColor", 0xFFF59E0B); return o; }
         Ev ev() { Ev e = new Ev(); e.title = title; e.loc = place; e.url = url; e.start = start; e.end = end; return e; }
+    }
+
+    static final String[][] CATS = {{"konzert", "🎵", "Konzerte"}, {"party", "🎉", "Partys"}, {"fest", "🎪", "Feste und Kultur"}, {"sport", "🏅", "Sport"}, {"sonst", "👥", "Treffen und mehr"}};
+    static String catName(String id) { for (String[] c : CATS) if (c[0].equals(id)) return c[1] + " " + c[2]; return ""; }
+    private static final java.util.regex.Pattern[] WORDS = {
+            java.util.regex.Pattern.compile("konzert|concert|live.?musik|musikfest|orchester|philharmoni|sinfoni|symphoni|(?<!\\p{L})(jazz|jam.?session|open.?air|liederabend|oratorium|chorabend|live.?music)", 66),
+            java.util.regex.Pattern.compile("party|(?<!\\p{L})(disco|disko|rave(?!\\p{L})|techno(?!\\p{L})|club.?night|tanznacht|aftershow|silvesterball|ü ?[34]0|djs?(?!\\p{L})|soirée)", 66),
+            java.util.regex.Pattern.compile("(?<!mani)fest(e|s|ival|ivals)?(?!\\p{L})|festival|karneval|kirmes|rummel(?!\\p{L})|(weihnachts|floh|oster|mittelalter|kunst|kunsthandwerker|trödel|herbst|frühlings|jahr|advents)markt|basar(?!\\p{L})|theater|théâtre|musical|(?<!\\p{L})oper(?!\\p{L})|ballett|kabarett|comedy|ausstellung|(?<!\\p{L})expos?(?!\\p{L})|vernissage|museum|(?<!vor)lesung|(?<!\\p{L})kino|(?<!\\p{L})film|poetry|kultur|umzug|kunst", 66),
+            java.util.regex.Pattern.compile("fu(ß|ss)ball|football|handball|basketball|volleyball|eishockey|marathon|triathlon|radrennen|stadtlauf|volkslauf|lauftreff|wettkampf|turnier|tennis|fitness|(?<!\\p{L})(sport|yoga|boxen|klettern|schwimmen)(?!\\p{L})", 66)};
+    /** Kategorie der Quelle, wenn sie etwas aussagt, sonst nach Wörtern im Titel. */
+    static String category(String src, String title) {
+        switch (src.toUpperCase(Locale.ROOT)) {
+            case "MUSIC": return WORDS[1].matcher(title).find() ? "party" : "konzert";
+            case "KONZERT": return "konzert";
+            case "PARTY": case "KNEIPE": return "party";
+            case "SPORTS": case "SPORT": case "FUSSBALL": return "sport";
+            case "ARTS": case "ARTS & THEATRE": case "THEATRE": case "THEATER": case "PERFORMING_VISUAL_ARTS": case "FILM": case "FILM_MEDIA": case "FILMVORFUEHRUNG": case "AUSSTELLUNG": case "COMEDY": case "KUENSTLERISCHES": case "LESUNG": case "LANGUAGE_CULTURE": case "PHOTOGRAPHY": case "FEST":
+                return WORDS[0].matcher(title).find() ? "konzert" : "fest";
+            default:
+        }
+        if (title.toLowerCase(Locale.ROOT).matches(".*(vorlese|kamishibai).*")) return "sonst"; // Vorlesestunden, kein Theater
+        for (int i = 0; i < WORDS.length; i++) if (WORDS[i].matcher(title).find()) return CATS[i][0];
+        return "sonst";
     }
 
     /** Eigener Schlüssel aus den Einstellungen, sonst der beim Bauen eingesetzte. */
@@ -30,15 +56,16 @@ final class Discover {
 
     /** Lädt für alle gemerkten Orte neu. Nur im Hintergrund aufrufen. */
     static void refresh(Store st) {
+        page.clear();
         Map<String, Item> all = new LinkedHashMap<>();
         StringBuilder err = new StringBuilder();
         Set<String> off = S.set("discOff"), failed = new HashSet<>();
         for (JSONObject c : S.cities()) {
             String n = c.optString("n");
-            for (String src : new String[]{"Mobilizon", "Fußball", "Ticketmaster"}) {
+            for (String src : new String[]{"Mobilizon", "Fußball", "Stadtkalender", "Ticketmaster"}) {
                 if (off.contains(src) || src.equals("Ticketmaster") && tmKey().isEmpty()) continue;
                 try {
-                    for (Item i : src.equals("Mobilizon") ? mobilizon(c) : src.equals("Fußball") ? football(n) : ticketmaster(c)) { i.city = n; i.src = src; if (i.end < i.start + 60000) i.end = i.start + 2 * 3600000L; if (i.end > System.currentTimeMillis()) all.put(src + i.id, i); }
+                    for (Item i : src.equals("Mobilizon") ? mobilizon(c) : src.equals("Fußball") ? football(n) : src.equals("Stadtkalender") ? cities(c) : ticketmaster(c)) { i.city = n; i.src = src; if (i.end < i.start + 60000) i.end = i.start + 2 * 3600000L; if (i.end > System.currentTimeMillis()) all.put(src + i.id, i); }
                 } catch (Exception e) { failed.add(src); if (err.indexOf(src) < 0) err.append(err.length() > 0 ? ", " : "").append(src); }
             }
         }
@@ -51,6 +78,7 @@ final class Discover {
         try { for (Item i : l) a.put(i.json()); } catch (JSONException ignored) { }
         st.write("discover", a.toString());
         synchronized (Discover.class) { mem = l; }
+        page.clear();
         S.p.edit().putLong("tmp_disc", System.currentTimeMillis()).apply();
         st.changed();
     }
@@ -58,7 +86,7 @@ final class Discover {
     static final String SERVERS = "mobilizon.fr mobilize.berlin";
     /** Die zentrale Mobilizon-Suche ist eingestellt, darum werden einzelne Server gefragt. Sie kennen auch Termine verbundener Server. */
     static List<Item> mobilizon(JSONObject c) throws Exception {
-        String q = "query($l:String,$r:Float,$b:DateTime){searchEvents(location:$l,radius:$r,beginsOn:$b,limit:80,sortBy:START_TIME_ASC){elements{uuid title url beginsOn endsOn physicalAddress{description street locality}}}}";
+        String q = "query($l:String,$r:Float,$b:DateTime){searchEvents(location:$l,radius:$r,beginsOn:$b,limit:80,sortBy:START_TIME_ASC){elements{uuid title category url beginsOn endsOn physicalAddress{description street locality}}}}";
         String body = new JSONObject().put("query", q).put("variables", new JSONObject().put("l", geohash(c.optDouble("la"), c.optDouble("lo"))).put("r", S.num("discKm", 30)).put("b", Instant.ofEpochSecond(System.currentTimeMillis() / 1000).toString())).toString();
         Map<String, Item> all = new LinkedHashMap<>();
         Exception last = null;
@@ -86,7 +114,7 @@ final class Discover {
             JSONObject o = a.optJSONObject(i);
             if (o == null) continue;
             Item d = new Item();
-            d.id = o.optString("uuid"); d.title = o.optString("title"); d.url = o.optString("url");
+            d.id = o.optString("uuid"); d.title = o.optString("title"); d.url = o.optString("url"); d.cat = category(o.optString("category"), d.title);
             d.start = time(o.optString("beginsOn")); d.end = time(o.optString("endsOn"));
             JSONObject p = o.optJSONObject("physicalAddress");
             if (p != null) d.place = join(p.optString("description"), join(p.optString("street"), p.optString("locality")));
@@ -100,11 +128,72 @@ final class Discover {
         int season = n.getMonthValue() >= 7 ? n.getYear() : n.getYear() - 1;
         int ok = 0;
         Exception last = null;
-        for (String lg : new String[]{"bl1", "bl2", "bl3"}) try { l.addAll(parseLiga(Net.get("https://api.openligadb.de/getmatchdata/" + lg + "/" + season), city)); ok++; } catch (Exception e) { last = e; }
+        for (String lg : new String[]{"bl1", "bl2", "bl3", "ffb1", "dfb", "del", "DEL2"}) try { l.addAll(parseLiga(page("https://api.openligadb.de/getmatchdata/" + lg + "/" + season), city, lg.toLowerCase(Locale.ROOT).startsWith("del") ? "🏒 " : "⚽ ")); ok++; } catch (Exception e) { last = e; }
         if (ok == 0 && last != null) throw last;
         return l;
     }
-    static List<Item> parseLiga(String s, String city) throws JSONException {
+    /** Bei mehreren Orten wird jede Seite nur einmal je Durchgang geladen. */
+    private static final Map<String, String> page = new java.util.concurrent.ConcurrentHashMap<>();
+    private static String page(String url) throws Exception { String s = page.get(url); if (s == null) page.put(url, s = Net.get(url)); return s; }
+
+    // ---- Offene Veranstaltungskalender von Städten ----
+    private static double km(double a, double b, double c, double d) { double x = Math.toRadians(d - b) * Math.cos(Math.toRadians((a + c) / 2)), y = Math.toRadians(c - a); return 6371 * Math.sqrt(x * x + y * y); }
+    static List<Item> cities(JSONObject c) throws Exception {
+        List<Item> l = new ArrayList<>();
+        double la = c.optDouble("la"), lo = c.optDouble("lo");
+        int r = S.num("discKm", 30);
+        if (km(la, lo, 50.94, 6.96) < r + 15) l.addAll(parseKoeln(page("https://www.stadt-koeln.de/externe-dienste/open-data/events-od.php?ndays=90"), la, lo, r));
+        if (km(la, lo, 52.52, 13.40) < r + 15) for (String x : new String[]{"strassen-volksfeste", "weihnachtsmaerkte"}) l.addAll(parseBerlin(page("https://www.berlin.de/sen/web/service/maerkte-feste/" + x + "/index.php/index/all.json?q=")));
+        return l;
+    }
+    /** Meist Bibliothekskurse, darum nur, was in eine der ersten vier Kategorien passt. */
+    static List<Item> parseKoeln(String s, double la, double lo, int r) throws JSONException {
+        List<Item> l = new ArrayList<>();
+        JSONArray a = new JSONObject(s).getJSONArray("items");
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.getJSONObject(i);
+            Item d = new Item();
+            d.title = o.optString("title").trim(); d.cat = category("", d.title); d.url = o.optString("link").replaceFirst("^http:", "https:"); d.id = "k" + d.url + o.optString("beginndatum");
+            if (d.cat.equals("sonst") || o.has("latitude") && !Double.isNaN(o.optDouble("latitude")) && km(la, lo, o.optDouble("latitude"), o.optDouble("longitude")) > r) continue;
+            d.place = join(o.optString("veranstaltungsort"), join((o.optString("strasse") + " " + o.optString("hausnummer")).trim(), o.optString("ort")));
+            if (when(d, o.optString("beginndatum"), o.optString("endedatum"), o.optString("uhrzeit"))) l.add(d);
+        }
+        return l;
+    }
+    static List<Item> parseBerlin(String s) throws JSONException {
+        List<Item> l = new ArrayList<>();
+        JSONArray a = new JSONObject(s).getJSONArray("index");
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.getJSONObject(i);
+            Item d = new Item();
+            boolean xmas = o.has("name");
+            d.title = o.optString(xmas ? "name" : "bezeichnung").trim(); d.cat = category("FEST", d.title); d.id = (xmas ? "w" : "b") + o.optString("id") + o.optString("von"); d.url = o.isNull("www") ? "" : o.optString("www");
+            if (!d.url.startsWith("http")) d.url = d.url.isEmpty() ? "" : "https://" + d.url;
+            d.place = join(o.optString("strasse"), "Berlin");
+            if (!d.title.isEmpty() && when(d, iso(o.optString("von")), iso(o.optString("bis")), o.optString(xmas ? "oeffnungszeiten" : "zeit"))) l.add(d);
+        }
+        return l;
+    }
+    private static String iso(String d) { return d.matches("\\d{2}\\.\\d{2}\\.\\d{4}") ? d.substring(6) + "-" + d.substring(3, 5) + "-" + d.substring(0, 2) : ""; }
+    private static final java.util.regex.Pattern CLOCK = java.util.regex.Pattern.compile("(?<![\\d.])(\\d{1,2})(?:[:.](\\d{2}))?(?:\\s*(?:bis|-|–)\\s*(\\d{1,2})(?:[:.](\\d{2}))?)?(?![\\d.]*\\d)\\s*(?:Uhr|$)", 10);
+    /** Tag und freie Uhrzeit wie „15:30 bis 17 Uhr“. Ohne erkennbare Zeit gilt 10 bis 18 Uhr. */
+    static boolean when(Item d, String from, String to, String clock) {
+        try {
+            LocalDate a = LocalDate.parse(from), b = to.isEmpty() ? a : LocalDate.parse(to);
+            java.util.regex.Matcher m = CLOCK.matcher(clock.replaceAll("<[^>]*>", "\n"));
+            if (b.isAfter(a.plusDays(200))) b = a; // Tippfehler beim Jahr
+            int h = 600, g = 1080;
+            if (m.find()) { h = Integer.parseInt(m.group(1)) * 60 + (m.group(2) == null ? 0 : Integer.parseInt(m.group(2))); g = m.group(3) == null ? h + 120 : Integer.parseInt(m.group(3)) * 60 + (m.group(4) == null ? 0 : Integer.parseInt(m.group(4))); }
+            if (h > 1440 || g > 1600) { h = 600; g = 1080; }
+            if (g <= h) g += 1440;
+            ZoneId z = ZoneId.of("Europe/Berlin");
+            d.start = a.atStartOfDay().plusMinutes(h).atZone(z).toInstant().toEpochMilli(); d.end = (b.isBefore(a) ? a : b).atStartOfDay().plusMinutes(g).atZone(z).toInstant().toEpochMilli();
+            return true;
+        } catch (RuntimeException e) { return false; }
+    }
+
+    static List<Item> parseLiga(String s, String city) throws JSONException { return parseLiga(s, city, "⚽ "); }
+    static List<Item> parseLiga(String s, String city, String icon) throws JSONException {
         List<Item> l = new ArrayList<>();
         String key = city.toLowerCase(Locale.ROOT).replaceAll("[ (,/].*", "");
         JSONArray a = new JSONArray(s);
@@ -113,7 +202,7 @@ final class Discover {
             String lc = loc == null || loc.isNull("locationCity") ? "" : loc.optString("locationCity");
             if (key.length() < 3 || !h.optString("teamName").toLowerCase(Locale.ROOT).contains(key) && !lc.toLowerCase(Locale.ROOT).startsWith(key)) continue;
             Item d = new Item();
-            d.id = o.optString("matchID"); d.title = "⚽ " + h.optString("teamName") + " – " + g.optString("teamName");
+            d.id = o.optString("matchID"); d.cat = "sport"; d.title = icon + h.optString("teamName") + " – " + g.optString("teamName");
             d.place = join(loc == null || loc.isNull("locationStadium") ? "" : loc.optString("locationStadium"), lc);
             d.start = time(o.optString("matchDateTimeUTC")); d.end = d.start + 105 * 60000L;
             if (d.start > 0) l.add(d);
@@ -134,6 +223,9 @@ final class Discover {
             d.id = o.optString("id"); d.title = o.optString("name"); d.url = o.optString("url");
             d.start = time(st.optString("dateTime"));
             if (d.start == 0 && st.has("localDate")) d.start = LocalDate.parse(st.getString("localDate")).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+            JSONArray q = o.optJSONArray("classifications");
+            JSONObject seg = q == null || q.length() == 0 ? null : q.getJSONObject(0).optJSONObject("segment");
+            d.cat = category(seg == null ? "" : seg.optString("name"), d.title);
             JSONObject v = o.optJSONObject("_embedded");
             JSONArray vs = v == null ? null : v.optJSONArray("venues");
             if (vs != null && vs.length() > 0) { JSONObject x = vs.getJSONObject(0), ct = x.optJSONObject("city"); d.place = join(x.optString("name"), ct == null ? "" : ct.optString("name")); }

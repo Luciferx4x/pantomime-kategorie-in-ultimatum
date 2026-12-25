@@ -21,7 +21,7 @@ final class Rem {
     static List<Hit> hits(Store st, long from, long to) {
         List<Hit> l = new ArrayList<>();
         for (Cal c : st.cals()) for (Ev e : st.events(c.id)) {
-            if (e.del || e.memo || c.sub() && !c.notify) continue;
+            if (e.del || e.memo || c.sub() && !c.notify && !e.ownRem()) continue;
             for (int m : e.rem) {
                 // Ganztägige Termine: Vorlauf zählt ab 9 Uhr am Tag selbst.
                 long shift = e.allDay ? allDayShift(e.start) : 0, lead = m * 60000L - shift;

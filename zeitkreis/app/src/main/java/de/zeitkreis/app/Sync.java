@@ -61,24 +61,31 @@ final class Sync {
         }
         return null;
     }
-    private static byte[] sha(byte[] b) { try { return MessageDigest.getInstance("SHA-256").digest(b); } catch (GeneralSecurityException e) { throw new IllegalStateException(e); } }
+    static byte[] sha(byte[] b) { try { return MessageDigest.getInstance("SHA-256").digest(b); } catch (GeneralSecurityException e) { throw new IllegalStateException(e); } }
     static String topic(String key) { return "zeitkreis/1/" + hex(sha(("thema:" + key).getBytes(StandardCharsets.UTF_8))).substring(0, 32) + "/"; }
 
     static byte[] seal(String key, String text) throws GeneralSecurityException, IOException {
         ByteArrayOutputStream z = new ByteArrayOutputStream();
         try (GZIPOutputStream g = new GZIPOutputStream(z)) { g.write(text.getBytes(StandardCharsets.UTF_8)); }
+        return lock(key, z.toByteArray());
+    }
+    static byte[] lock(String key, byte[] text) throws GeneralSecurityException {
         byte[] iv = new byte[12];
         new SecureRandom().nextBytes(iv);
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
         c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(unhex(key), "AES"), new GCMParameterSpec(128, iv));
-        byte[] d = c.doFinal(z.toByteArray()), out = Arrays.copyOf(iv, 12 + d.length);
+        byte[] d = c.doFinal(text), out = Arrays.copyOf(iv, 12 + d.length);
         System.arraycopy(d, 0, out, 12, d.length);
         return out;
     }
     static String open(String key, byte[] b) throws GeneralSecurityException, IOException {
+        try (GZIPInputStream g = new GZIPInputStream(new ByteArrayInputStream(unlock(key, b)))) { return new String(Net.all(g, 16 << 20), StandardCharsets.UTF_8); }
+    }
+    static byte[] unlock(String key, byte[] b) throws GeneralSecurityException {
+        if (b.length < 28) throw new GeneralSecurityException("zu kurz");
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
         c.init(Cipher.DECRYPT_MODE, new SecretKeySpec(unhex(key), "AES"), new GCMParameterSpec(128, b, 0, 12));
-        try (GZIPInputStream g = new GZIPInputStream(new ByteArrayInputStream(c.doFinal(b, 12, b.length - 12)))) { return new String(Net.all(g, 16 << 20), StandardCharsets.UTF_8); }
+        return c.doFinal(b, 12, b.length - 12);
     }
 
     // ---- Verbindung ----
@@ -98,9 +105,9 @@ final class Sync {
                     m = new MqttAsyncClient(url, "zk" + UUID.randomUUID().toString().replace("-", "").substring(0, 18), new MemoryPersistence());
                     final MqttAsyncClient f = m;
                     m.setCallback(new MqttCallbackExtended() {
-                        public void connectComplete(boolean re, String u) { ex.execute(() -> { status = "Verbunden"; subscribe(f); publishAll(f); ping(); }); }
+                        public void connectComplete(boolean re, String u) { ex.execute(() -> { status = "Verbunden"; sending.clear(); asked.clear(); subscribe(f); publishAll(f); ping(); }); }
                         public void connectionLost(Throwable t) { ex.execute(() -> { for (MqttAsyncClient x : clients.values()) if (x.isConnected()) return; status = "Verbindung verloren, neuer Versuch läuft"; ping(); }); }
-                        public void messageArrived(String t, MqttMessage msg) { byte[] p = msg.getPayload(); ex.execute(() -> receive(t, p)); }
+                        public void messageArrived(String t, MqttMessage msg) { byte[] p = msg.getPayload(); ex.execute(() -> { if (t.contains("/p/") || t.contains("/q/")) receivePic(t, p); else receive(t, p); }); }
                         public void deliveryComplete(IMqttDeliveryToken t) { }
                     });
                     clients.put(url, m);
@@ -121,14 +128,14 @@ final class Sync {
     }
     private void disconnect() {
         for (MqttAsyncClient m : clients.values()) try { m.disconnectForcibly(500, 1000, true); m.close(true); } catch (MqttException ignored) { }
-        clients.clear(); pub.clear(); status = "Nicht verbunden";
+        clients.clear(); pub.clear(); sending.clear(); asked.clear(); status = "Nicht verbunden";
     }
     void restart() { ex.execute(() -> { disconnect(); connect(); }); }
     private void ping() { Store st = Store.get(ctx); st.version++; new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { if (onStatus != null) onStatus.run(); }); }
     Runnable onStatus;
 
     private void subscribe(MqttAsyncClient m) {
-        for (Cal c : Store.get(ctx).cals()) if (c.shared()) try { m.subscribe(topic(c.key) + "+", 1); } catch (MqttException ignored) { }
+        for (Cal c : Store.get(ctx).cals()) if (c.shared()) try { m.subscribe(topic(c.key) + "+", 1); m.subscribe(topic(c.key) + "q/+", 1); } catch (MqttException ignored) { }
     }
     private void publishAll(MqttAsyncClient m) { for (Cal c : Store.get(ctx).cals()) if (c.shared()) publish(c.id, m); }
 
@@ -151,6 +158,7 @@ final class Sync {
     private void publish(String id, MqttAsyncClient only) {
         Cal c = Store.get(ctx).cal(id);
         if (c == null || !c.shared() || c.upd == 0) return; // frisch beigetreten: erst empfangen
+        pics(c);
         try {
             String s = snapshot(Store.get(ctx), c);
             byte[] b = null;
@@ -191,6 +199,7 @@ final class Sync {
         List<Ev[]> diff = st.mergeRemote(c.id, in, same);
         if (!first) for (Ev[] d : diff) report(st, c, d[0], d[1]);
         if (!same[0] || first) publishSoon(c.id);
+        pics(c);
     }
 
     private void report(Store st, Cal c, Ev old, Ev e) {
@@ -206,8 +215,82 @@ final class Sync {
         if (c.notify && S.on("notifyShared", true)) Rem.notify(ctx, ("s" + e.id).hashCode(), Rem.CH_SHARED, c.emoji + " " + c.name, t, e, e.start);
     }
 
+    // ---- Bilder ----
+    // Jedes Bild liegt verschlüsselt unter einem eigenen Thema (/p/) und wird nur geholt, wo es fehlt.
+    // Hat der Vermittler es vergessen, fragt ein Gerät unter /q/ nach und jedes andere mit dem Bild legt es neu ab.
+    private static final String SENT = "tmp_picsSent";
+    private final Set<String> sending = new HashSet<>();
+    private final Map<String, Long> asked = new HashMap<>();
+
+    /** Der Name verrät dem Vermittler nichts über den Inhalt. */
+    static String leaf(String key, String id) { return hex(sha(("bild:" + key + id).getBytes(StandardCharsets.UTF_8))).substring(0, 32); }
+    private static Set<String> used(Store st, String cal) { Set<String> s = new LinkedHashSet<>(); for (Ev e : st.events(cal)) if (!e.del) s.addAll(e.pics); return s; }
+
+    /** Fehlende Bilder holen, eigene ablegen, nicht mehr gebrauchte beim Vermittler löschen. */
+    private void pics(Cal c) {
+        if (Store.get(ctx).cal(c.id) == null) return;
+        Set<String> use = used(Store.get(ctx), c.id), sent = S.set(SENT);
+        long now = System.currentTimeMillis();
+        for (MqttAsyncClient m : new ArrayList<>(clients.values())) {
+            if (!m.isConnected()) continue;
+            String uri = " " + m.getServerURI(), base = topic(c.key);
+            int want = 0;
+            for (String id : use) {
+                String k = c.id + " " + id + uri, leaf = leaf(c.key, id);
+                if (Pics.has(ctx, id)) {
+                    if (sent.contains(k) || sending.size() >= 4 || !sending.add(k)) continue; // höchstens vier gleichzeitig
+                    try {
+                        m.publish(base + "p/" + leaf, lock(c.key, Pics.read(ctx, id)), 1, true, null, new IMqttActionListener() {
+                            public void onSuccess(IMqttToken t) { ex.execute(() -> { sending.remove(k); if (!S.set(SENT).contains(k)) S.toggle(SENT, k); Cal n = Store.get(ctx).cal(c.id); if (n != null) pics(n); }); }
+                            public void onFailure(IMqttToken t, Throwable e) { ex.execute(() -> sending.remove(k)); }
+                        });
+                    } catch (Exception e) { sending.remove(k); }
+                } else {
+                    Long a = asked.get(k);
+                    if (a != null && now - a < 30000 || ++want > 20) continue;
+                    asked.put(k, now);
+                    try { m.subscribe(base + "p/" + leaf, 1); } catch (MqttException ignored) { }
+                    ex.schedule(() -> { if (!Pics.has(ctx, id) && m.isConnected()) try { m.publish(base + "q/" + leaf, new byte[]{1}, 1, false); } catch (MqttException ignored) { } }, 5, TimeUnit.SECONDS);
+                }
+            }
+            for (String k : sent) if (k.startsWith(c.id + " ") && k.endsWith(uri)) {
+                String id = k.split(" ")[1];
+                if (!use.contains(id)) try { m.publish(base + "p/" + leaf(c.key, id), new byte[0], 1, true); S.toggle(SENT, k); } catch (MqttException ignored) { }
+            }
+        }
+    }
+
+    void receivePic(String topic, byte[] body) {
+        if (body.length == 0) return;
+        Store st = Store.get(ctx);
+        String leaf = topic.substring(topic.lastIndexOf('/') + 1), base = topic.substring(0, topic.length() - leaf.length() - 2);
+        boolean query = topic.startsWith("q/", base.length());
+        for (Cal c : st.cals()) {
+            if (!c.shared() || !topic(c.key).equals(base)) continue;
+            for (String id : used(st, c.id)) {
+                if (!leaf(c.key, id).equals(leaf)) continue;
+                if (query) {
+                    Long a = asked.get("q" + id);
+                    if (!Pics.has(ctx, id) || a != null && System.currentTimeMillis() - a < 20000) return;
+                    asked.put("q" + id, System.currentTimeMillis());
+                    for (String k : S.set(SENT)) if (k.startsWith(c.id + " " + id + " ")) S.toggle(SENT, k);
+                    pics(c);
+                    return;
+                }
+                try {
+                    boolean had = Pics.has(ctx, id);
+                    if (!had && !Pics.accept(ctx, id, unlock(c.key, body))) return;
+                    for (MqttAsyncClient m : clients.values()) if (m.isConnected()) { m.unsubscribe(topic); String k = c.id + " " + id + " " + m.getServerURI(); if (!S.set(SENT).contains(k)) S.toggle(SENT, k); } // liegt schon dort
+                    if (!had) st.changed();
+                } catch (Exception e) { /* fremd oder beschädigt */ }
+                return;
+            }
+        }
+    }
+
     void leave(Cal c) {
         ex.execute(() -> {
+            for (String k : S.set(SENT)) if (k.startsWith(c.id + " ")) S.toggle(SENT, k);
             for (MqttAsyncClient m : clients.values()) if (m.isConnected()) try { m.unsubscribe(topic(c.key) + "+"); m.publish(topic(c.key) + S.myId(), new byte[0], 1, true); } catch (MqttException ignored) { }
         });
     }

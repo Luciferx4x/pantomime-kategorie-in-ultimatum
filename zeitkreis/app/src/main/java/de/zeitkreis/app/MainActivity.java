@@ -70,9 +70,9 @@ public class MainActivity extends Base {
     void importFrom(Uri u) {
         Net.bg.execute(() -> {
             try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
-                String t = new String(Net.all(in, 20 << 20), java.nio.charset.StandardCharsets.UTF_8);
+                String t = new String(Net.all(in, 60 << 20), java.nio.charset.StandardCharsets.UTF_8);
                 runOnUiThread(() -> importText(t));
-            } catch (Exception e) { Ui.toast(this, "Datei lässt sich nicht lesen"); }
+            } catch (Exception | OutOfMemoryError e) { Ui.toast(this, "Datei lässt sich nicht lesen"); }
         });
     }
     void importText(String t) {
@@ -380,25 +380,39 @@ public class MainActivity extends Base {
         if (!cs.isEmpty()) chips.addView(chip("Orte bearbeiten", false, () -> SettingsActivity.open(this, "online")));
         HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false); hs.addView(chips); l.addView(hs);
         if (cs.isEmpty()) { empty(l, "🎪", "Was ist los in deiner Stadt?", "Wähle deinen Wohnort oder eine andere Stadt. Dann zeigt Zeitkreis dort Veranstaltungen, Fußballspiele und das Wetter."); l.addView(Ui.button(this, "Ort wählen", true, () -> PlaceActivity.pick(this, this::afterCity)), Ui.lp(this, -1, -2, 40, 0, 40, 0)); return f[0]; }
+        LinearLayout kinds = Ui.row(this); kinds.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
+        for (String[] x : Discover.CATS) { int q = 0; for (Discover.Item i : Discover.cached(st)) if (i.cat.equals(x[0]) && i.end >= System.currentTimeMillis() && (discCity.isEmpty() || discCity.equals(i.city))) q++; boolean on = !S.set("discCatOff").contains(x[0]); View v = chip(x[1] + " " + x[2] + " " + q, on, () -> { S.toggle("discCatOff", x[0]); st.changed(); refresh(); }); v.setContentDescription(x[2] + (on ? ": an" : ": aus")); kinds.addView(v); }
+        HorizontalScrollView ks = new HorizontalScrollView(this); ks.setHorizontalScrollBarEnabled(false); ks.addView(kinds); l.addView(ks); kindScroll(ks);
         LinearLayout c = Ui.card(this, l);
         Ui.toggle(c, "Direkt im Kalender zeigen", null, S.on("discInCal", true), on -> { S.put("discInCal", on); st.changed(); });
         if (!Discover.error.isEmpty()) { TextView t = Ui.tv(this, Discover.error, 14, Ui.onBg(this)); l.addView(t, Ui.lp(this, -1, -2, 22, 6, 22, 0)); }
-        if (Discover.tmKey().isEmpty()) Ui.item(Ui.card(this, l), "🎫 Mehr Konzerte und Shows", "Einmal kostenlos freischalten", null, () -> SettingsActivity.ticketmaster(this, this::refresh));
+        if (Discover.tmKey().isEmpty()) Ui.item(Ui.card(this, l), "🎫 Mehr Konzerte, Partys und Shows", "Einmal kostenlos freischalten", null, () -> SettingsActivity.ticketmaster(this, this::refresh));
         LocalDate last = null;
         LinearLayout k = null;
-        int cnt = 0;
-        for (Discover.Item i : Discover.cached(st)) {
-            if (!discCity.isEmpty() && !discCity.equals(i.city) || i.end < System.currentTimeMillis() || cnt++ > 150) continue;
+        int cnt = 0, hidden = 0;
+        List<Discover.Item> order = new ArrayList<>(), slow = new ArrayList<>();
+        for (Discover.Item i : Discover.cached(st)) (i.lasting() ? slow : order).add(i);
+        order.addAll(slow);
+        boolean tail = false;
+        for (Discover.Item i : order) {
+            if (!i.on()) { hidden++; continue; }
+            if (!discCity.isEmpty() && !discCity.equals(i.city) || i.end < System.currentTimeMillis() || !i.lasting() && cnt > 150) continue;
+            cnt++;
             Occ o = i.occ(); o.days(ZoneId.systemDefault());
             LocalDate d = o.d0.isBefore(LocalDate.now()) ? LocalDate.now() : o.d0;
-            if (!d.equals(last)) { last = d; Ui.header(this, l, Fmt.day(d) + " · " + Fmt.until(d)); k = Ui.card(this, l); }
-            LinearLayout it = Ui.item(k, i.title, Fmt.span(o) + (i.place.isEmpty() ? "" : " · " + i.place) + "\n" + i.src, null, () -> EventActivity.open(this, o));
+            if (i.lasting()) { if (!tail) { tail = true; Ui.header(this, l, "Über mehrere Tage"); k = Ui.card(this, l); } }
+            else if (!d.equals(last)) { last = d; Ui.header(this, l, Fmt.day(d) + " · " + Fmt.until(d)); k = Ui.card(this, l); }
+            LinearLayout it = Ui.item(k, i.title, Fmt.span(o) + (i.place.isEmpty() ? "" : " · " + i.place) + "\n" + Discover.catName(i.cat) + " · " + (i.src.equals("Fußball") ? "OpenLigaDB" : i.src), null, () -> EventActivity.open(this, o));
             it.addView(Ui.icon(this, R.drawable.ic_add, "In meinen Kalender: " + i.title, Ui.readable(Ui.accent(), Ui.dark(this)), () -> { Ev e = i.ev(); List<Cal> w = st.writable(); e.cal = w.get(0).id; for (Cal q : w) if (q.id.equals(S.str("lastCal", ""))) e.cal = q.id; e.rem.add(S.num("defRem", 30)); st.save(e); Ui.toast(this, "Gespeichert in „" + st.cal(e.cal).name + "“"); }));
         }
-        if (cnt == 0) empty(l, "🔭", "Gerade nichts gefunden", "Oben rechts neu laden, den Umkreis vergrößern oder in den Einstellungen eine weitere Quelle freischalten.");
+        if (cnt == 0 && hidden > 0) empty(l, "🙈", "Alles ausgeblendet", "Tippe oben auf eine Kategorie, um sie wieder anzuzeigen.");
+        else if (cnt == 0) empty(l, "🔭", "Gerade nichts gefunden", "Oben rechts neu laden, den Umkreis vergrößern oder in den Einstellungen eine weitere Quelle freischalten.");
         l.addView(Ui.button(this, "Umkreis und Quellen einstellen", false, () -> SettingsActivity.open(this, "online")), Ui.lp(this, -1, -2, 14, 14, 14, 0));
         return f[0];
     }
+    private int kindX;
+    /** Die Reihe bleibt beim Antippen dort, wohin man sie geschoben hat. */
+    private void kindScroll(HorizontalScrollView v) { v.post(() -> { v.scrollTo(kindX, 0); v.getViewTreeObserver().addOnScrollChangedListener(() -> { if (v.isAttachedToWindow()) kindX = v.getScrollX(); }); }); }
     private View chip(String s, boolean on, Runnable r) {
         TextView t = Ui.tv(this, s, 14.5f, on ? Ui.on(Ui.accent()) : Ui.text(this));
         t.setGravity(Gravity.CENTER); t.setMinHeight(Ui.dp(this, 42)); Ui.pad(t, 16, 6);

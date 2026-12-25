@@ -46,4 +46,8 @@ public class LiveTest {
         try { TimeTree.discover(app, st); fail(); } catch (TimeTree.LoggedOut ok) { }
         assertFalse(TimeTree.on(app));
     }
+
+    @Test public void cities() throws Exception {
+        for (String q : new String[]{"Köln", "Berlin", "Hamburg"}) { JSONObject c = Discover.search(q).get(0); List<Discover.Item> l = Discover.cities(c); l.addAll(Discover.football(q)); l.addAll(Discover.mobilizon(c)); Map<String, Integer> n = new TreeMap<>(); for (Discover.Item i : l) if (i.end > System.currentTimeMillis()) { n.merge(i.cat, 1, Integer::sum); if (n.get(i.cat) < 5) System.out.println(q + " | " + i.cat + " | " + i.title + " | " + java.time.Instant.ofEpochMilli(i.start) + " | " + java.time.Instant.ofEpochMilli(i.end) + " | " + i.place); } System.out.println("ANZAHL " + q + " " + n); }
+    }
 }

@@ -31,6 +31,7 @@
       <intent-filter><action android:name="android.intent.action.EDIT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="vnd.android.cursor.dir/event"/></intent-filter>
     </activity>
     <activity android:name=".EventActivity" android:exported="false"/>
+    <activity android:name=".PicActivity" android:exported="false"/>
     <activity android:name=".CalsActivity" android:exported="false"/>
     <activity android:name=".CalActivity" android:exported="false"/>
     <activity android:name=".SearchActivity" android:exported="false"/>

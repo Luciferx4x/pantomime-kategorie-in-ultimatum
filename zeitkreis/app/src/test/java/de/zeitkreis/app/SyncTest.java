@@ -9,10 +9,10 @@ import org.json.*;
 import org.junit.*;
 import org.junit.runner.RunWith;
 import org.robolectric.*;
-import org.robolectric.annotation.Config;
+import org.robolectric.annotation.*;
 
 /** Echter Abgleich über zwei lokale MQTT-Vermittler; das zweite Handy wird von Hand gespielt. */
-@RunWith(RobolectricTestRunner.class) @Config(sdk = 34)
+@RunWith(RobolectricTestRunner.class) @Config(sdk = 34) @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class SyncTest {
     static void until(String what, Callable<Boolean> c) throws Exception { for (int i = 0; i < 100; i++) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); if (c.call()) return; Thread.sleep(100); } fail(what); }
 
@@ -55,6 +55,26 @@ public class SyncTest {
         // B schickt noch den alten Stand: bleibt gelöscht
         b.publish(base + "B", Sync.seal(key, o.toString() + " "), 1, true); Thread.sleep(800);
         assertTrue(st.event(c.id, y.id).del);
+
+        // Bild von hier: liegt verschlüsselt auf beiden Vermittlern
+        String pic = Pics.put(app, UiTest.photo(600, 400, 0xFF2266CC, 0)), other; byte[] foreign = UiTest.photo(500, 500, 0xFFCC2222, 0); other = Pics.id(foreign);
+        Map<String, byte[]> pics = new ConcurrentHashMap<>(); int[] queries = {0};
+        b.subscribe(base + "p/+", 1, (t, m) -> { if (m.getPayload().length == 0) pics.remove(t); else pics.put(t, m.getPayload()); });
+        b.subscribe(base + "q/+", 1, (t, m) -> queries[0]++);
+        Ev w = st.event(c.id, e.id).copy(); w.pics.add(pic); st.save(w);
+        String pt = base + "p/" + Sync.leaf(key, pic);
+        until("Bild kommt an", () -> pics.containsKey(pt)); assertEquals(pic, Pics.id(Sync.unlock(key, pics.get(pt))));
+        // Vermittler hat es vergessen, Handy B fragt nach
+        b.publish(pt, new byte[0], 1, true); until("weg", () -> pics.isEmpty()); b.publish(base + "q/" + Sync.leaf(key, pic), new byte[]{1}, 1, false);
+        until("wird neu abgelegt", () -> pics.containsKey(pt));
+        // Bild von B: erst eine Fälschung, dann nach der Nachfrage das echte
+        String ot = base + "p/" + Sync.leaf(key, other); b.publish(ot, Sync.lock(key, new byte[]{1, 2, 3}), 1, true);
+        Ev v = st.event(c.id, e.id).copy(); v.pics.add(other); v.upd += 5; o.put("ev", new JSONArray().put(v.json()).put(y.json())); b.publish(base + "B", Sync.seal(key, o.toString()), 1, true);
+        until("Termin mit zwei Bildern", () -> st.event(c.id, e.id).pics.size() == 2);
+        until("fragt nach dem fehlenden Bild", () -> queries[0] >= 2); assertFalse("Fälschung abgelehnt", Pics.has(app, other));
+        b.publish(ot, Sync.lock(key, foreign), 1, true); until("fremdes Bild ist da", () -> Pics.has(app, other)); assertArrayEquals(foreign, Pics.read(app, other));
+        // Bild entfernt: wird auch beim Vermittler gelöscht
+        w = st.event(c.id, e.id).copy(); w.pics.clear(); st.save(w); until("Bilder beim Vermittler gelöscht", () -> pics.isEmpty());
 
         // Drittes Handy tritt neu bei und füllt sich aus den abgelegten Ständen
         Store.resetForTest(); st.removeCal(c.id);

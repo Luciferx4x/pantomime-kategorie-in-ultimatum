@@ -3,7 +3,7 @@ def ks = new Properties(); def kf = rootProject.file('keystore.properties'); if 
 android {
     namespace 'de.zeitkreis.app'
     compileSdk 35
-    defaultConfig { applicationId 'de.zeitkreis.app'; minSdk 21; targetSdk 35; versionCode 5; versionName '1.4'
+    defaultConfig { applicationId 'de.zeitkreis.app'; minSdk 21; targetSdk 35; versionCode 6; versionName '1.5'
         buildConfigField 'String', 'TM_KEY', '"' + (project.findProperty('tmKey') ?: '') + '"'
         // Adresse der version.json oder "name/repo" auf GitHub. Leer = in der App einstellbar.
         buildConfigField 'String', 'UPDATE_URL', '"' + (project.findProperty('updateUrl') ?: '') + '"' }

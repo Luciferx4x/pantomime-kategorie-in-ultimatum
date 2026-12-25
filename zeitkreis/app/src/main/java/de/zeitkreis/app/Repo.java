@@ -34,6 +34,7 @@ final class Repo {
                 l.add(o);
             }
             if (S.on("discInCal", true)) for (Discover.Item d : Discover.cached(st)) {
+                if (!d.on() || d.lasting()) continue;
                 if (d.end <= a && d.start < a || d.start >= b) continue;
                 l.add(d.occ());
             }

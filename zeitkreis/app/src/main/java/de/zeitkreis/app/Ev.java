@@ -16,6 +16,11 @@ final class Ev {
     final TreeSet<Long> ex = new TreeSet<>();
     final List<Integer> rem = new ArrayList<>();
     final List<Note> comments = new ArrayList<>();
+    /** Namen der Bilder in Pics. picsSet = false: kommt von einer Version vor 1.5, die Bilder nicht kennt. */
+    final List<String> pics = new ArrayList<>();
+    boolean picsSet;
+    /** Nur in Abos und TimeTree-Kalendern: der Stand der Quelle, wenn hier etwas geändert wurde. "-" = nur hier angelegt. */
+    String orig = "";
     /** Mitglied -> "ja|vielleicht|nein" + Tab + Name + Tab + Zeit */
     final TreeMap<String, String> going = new TreeMap<>();
 
@@ -40,6 +45,8 @@ final class Ev {
             if (color != 0) o.put("c", color);
             if (!ex.isEmpty()) o.put("ex", new JSONArray(ex));
             if (!rem.isEmpty()) o.put("rm", new JSONArray(rem));
+            if (picsSet || !pics.isEmpty()) o.put("pi", new JSONArray(pics));
+            if (orig.equals("-")) o.put("o", "-"); else if (!orig.isEmpty()) o.put("o", new JSONObject(orig));
             if (!going.isEmpty()) o.put("g", new JSONObject(going));
             if (!comments.isEmpty()) {
                 JSONArray a = new JSONArray();
@@ -61,6 +68,10 @@ final class Ev {
         if (a != null) for (int i = 0; i < a.length(); i++) e.ex.add(a.optLong(i));
         a = o.optJSONArray("rm");
         if (a != null) for (int i = 0; i < a.length(); i++) e.rem.add(a.optInt(i));
+        if (o.has("o")) e.orig = String.valueOf(o.opt("o"));
+        a = o.optJSONArray("pi");
+        e.picsSet = a != null;
+        if (a != null) for (int i = 0; i < a.length() && e.pics.size() < 20; i++) { String p = a.optString(i); if (Pics.valid(p) && !e.pics.contains(p)) e.pics.add(p); }
         a = o.optJSONArray("k");
         if (a != null) for (int i = 0; i < a.length(); i++) {
             JSONObject c = a.optJSONObject(i);
@@ -74,6 +85,28 @@ final class Ev {
         return e;
     }
 
+    private static boolean same(JSONObject a, JSONObject b, String k) { return String.valueOf(a.opt(k)).equals(String.valueOf(b.opt(k))); }
+    /** Neuer Stand der Quelle plus eigene Änderungen: Was hier geändert wurde, bleibt; der Rest folgt der Quelle. Zeit und Wiederholung gehören zusammen. */
+    static Ev rebase(Ev mine, Ev in) {
+        try {
+            JSONObject m = mine.json(), b = new JSONObject(mine.orig), n = in.json(), o = in.json();
+            List<String> when = Arrays.asList("s", "e", "a", "tz", "r");
+            boolean time = false;
+            for (String k : when) time |= !same(m, b, k);
+            Set<String> keys = new HashSet<>();
+            for (Iterator<String> i = m.keys(); i.hasNext(); ) keys.add(i.next());
+            for (Iterator<String> i = b.keys(); i.hasNext(); ) keys.add(i.next());
+            keys.removeAll(Arrays.asList("id", "o", "u", "ex"));
+            for (String k : keys) if (when.contains(k) ? time : !same(m, b, k)) { if (m.has(k)) o.put(k, m.get(k)); else o.remove(k); }
+            Ev e = of(o, in.cal);
+            if (time) { e.ex.clear(); e.ex.addAll(mine.ex); } else { TreeSet<Long> x = new TreeSet<>(mine.ex); x.removeAll(of(b, "").ex); e.ex.addAll(x); } // hier gelöschte Einzeltermine
+            e.upd = Math.max(mine.upd, in.upd); e.orig = n.toString();
+            return e;
+        } catch (JSONException x) { return in; }
+    }
+    /** Eigene Erinnerung in einem Kalender, dessen Erinnerungen sonst aus sind. */
+    boolean ownRem() { try { return !orig.isEmpty() && (orig.equals("-") || !same(json(), new JSONObject(orig), "rm")); } catch (JSONException e) { return false; } }
+
     Ev copy() { return of(json(), cal); }
 
     private static long goingAt(String s) {
@@ -84,6 +117,7 @@ final class Ev {
     static Ev merge(Ev a, Ev b) {
         boolean first = a.upd != b.upd ? a.upd > b.upd : core(a).compareTo(core(b)) >= 0;
         Ev w = (first ? a : b).copy(), l = first ? b : a;
+        if (!w.picsSet && l.picsSet && !w.del) { w.picsSet = true; w.pics.addAll(l.pics); } // ältere Version hat geändert: Bilder behalten
         Set<String> have = new HashSet<>();
         for (Note n : w.comments) have.add(n.id);
         for (Note n : l.comments) if (have.add(n.id)) w.comments.add(n);
@@ -106,7 +140,7 @@ final class Ev {
         JSONObject o = json();
         StringBuilder s = new StringBuilder();
         for (String k : "id t s e u tz l n w r b bn a p d m x c ex rm k".split(" ")) s.append(k).append('=').append(o.opt(k)).append(';');
-        return s.append(going).toString();
+        return s.append(going).append(pics.isEmpty() ? "" : "|" + pics).toString();
     }
 
     boolean matches(String q) {

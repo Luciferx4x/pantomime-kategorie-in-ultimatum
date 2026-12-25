@@ -36,11 +36,11 @@ public class EventActivity extends Base {
         o.days(ZoneId.systemDefault());
         Ev e = o.ev;
         Cal cal = e == null ? null : st.cal(e.cal);
-        boolean ro = cal != null && cal.sub(), memo = e != null && e.memo;
+        boolean memo = e != null && e.memo;
         int fg = Ui.onBg(this);
         List<View> act = new ArrayList<>();
-        if (e != null && !ro) { act.add(Ui.icon(this, R.drawable.ic_edit, "Bearbeiten", fg, this::edit)); act.add(Ui.icon(this, R.drawable.ic_delete, "Löschen", fg, this::delete)); }
-        if (o.src == Occ.DEVICE && Device.canWrite(this)) { act.add(Ui.icon(this, R.drawable.ic_edit, "Bearbeiten", fg, () -> startActivity(new Intent(this, EditActivity.class).putExtra("dev", o.devId)))); act.add(Ui.icon(this, R.drawable.ic_delete, "Löschen", fg, this::delete)); }
+        if (e != null) { act.add(Ui.icon(this, R.drawable.ic_edit, "Bearbeiten", fg, this::edit)); act.add(Ui.icon(this, R.drawable.ic_delete, "Löschen", fg, this::delete)); }
+        if (o.src == Occ.DEVICE && Device.canWrite(this)) { act.add(Ui.icon(this, R.drawable.ic_edit, "Bearbeiten", fg, this::editDevice)); if (Device.writable(this, o.devId)) act.add(Ui.icon(this, R.drawable.ic_delete, "Löschen", fg, this::delete)); }
         LinearLayout l = page(memo ? "Merkzettel" : "Termin", act.toArray(new View[0]));
 
         LinearLayout c = Ui.card(this, l);
@@ -56,6 +56,7 @@ public class EventActivity extends Base {
         String url = e != null ? e.url : o.src == Occ.DISCOVER ? o.info : "";
         if (!url.isEmpty()) Ui.item(c, "Link öffnen", url, null, () -> tryStart(new Intent(Intent.ACTION_VIEW, Uri.parse(url.contains("://") ? url : "https://" + url))));
         if (!o.info.isEmpty() && o.src != Occ.DISCOVER) { Ui.divider(c); TextView t = Ui.pad(Ui.tv(this, o.info, 15.5f, Ui.text(this)), 16, 12); t.setTextIsSelectable(true); t.setAutoLinkMask(android.text.util.Linkify.WEB_URLS | android.text.util.Linkify.PHONE_NUMBERS); t.setText(o.info); c.addView(t); }
+        if (e != null && !e.pics.isEmpty()) c.addView(Pics.strip(this, e.pics, cal != null && cal.shared(), n -> startActivity(PicActivity.intent(this, e.pics, n)), null), Ui.lp(this, -1, -2, 16, 4, 16, 14));
         if (e != null && !e.rem.isEmpty()) { StringBuilder s = new StringBuilder(); for (int m : e.rem) s.append(s.length() > 0 ? ", " : "").append(Fmt.rem(m)); Ui.item(c, "Erinnerung", s.toString(), null, null); }
         if (cal != null) Ui.item(c, cal.emoji + "  " + cal.name, e.byName.isEmpty() ? null : "Eingetragen von " + e.byName, null, null);
 
@@ -72,7 +73,7 @@ public class EventActivity extends Base {
             g.addView(r);
             for (Map.Entry<String, String> x : e.going.entrySet()) { String[] v = x.getValue().split("\t"); if (v.length > 1) Ui.item(g, v[1], null, Ui.tv(this, v[0].equals("ja") ? "👍" : v[0].equals("nein") ? "👎" : "🤔", 18, Ui.text(this)), null); }
         }
-        if (e != null && !ro) {
+        if (e != null) {
             Ui.header(this, l, cal != null && cal.shared() ? "Kommentare" : "Notizen dazu");
             LinearLayout g = Ui.card(this, l);
             for (Ev.Note n : e.comments) Ui.item(g, n.text, n.name + " · " + Fmt.ago(n.at), null, null);
@@ -97,6 +98,7 @@ public class EventActivity extends Base {
             Ui.item(a, "Als Text teilen", "WhatsApp, Mail, SMS ...", null, () -> tryStart(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text()), "Teilen")));
             Ui.item(a, "Als Kalenderdatei teilen", "Lässt sich in jeder Kalender-App öffnen", null, () -> tryStart(Files.shareIcs(this, o.title, Collections.singletonList(ev()))));
         }
+        if (e != null && !e.orig.isEmpty() && !e.orig.equals("-")) Ui.item(a, "Original wiederherstellen", "Verwirft deine Änderungen an diesem Termin", null, () -> st.original(e.cal, e.id));
         if (e != null && !memo) {
             Ui.item(a, "Kopieren", null, null, () -> startActivity(edit(e)));
             if (Device.canWrite(this)) Ui.item(a, "In Google, Samsung ... kopieren", "Kalender auf diesem Handy", null, this::toDevice);
@@ -109,6 +111,13 @@ public class EventActivity extends Base {
         Ev e = new Ev(); e.title = o.title; e.loc = o.loc; e.start = o.start; e.end = o.end; e.allDay = o.allDay; if (o.src == Occ.DISCOVER) e.url = o.info; else e.note = o.info; return e;
     }
     private Intent edit(Ev e) { return new Intent(this, EditActivity.class).putExtra("json", e.json().toString()).putExtra("cal", e.cal).putExtra("start", o.start); }
+    /** Manche Kalender erlauben keine Änderung, etwa Feiertage oder nur freigegebene. Dann entsteht eine eigene Kopie. */
+    private void editDevice() {
+        if (Device.writable(this, o.devId)) { startActivity(new Intent(this, EditActivity.class).putExtra("dev", o.devId)); return; }
+        Ev e = Device.event(this, o.devId);
+        if (e == null) return;
+        Ui.confirm(this, "Eigene Kopie bearbeiten?", "„" + e.byName + "“ erlaubt keine Änderungen. Zeitkreis kann eine Kopie in deinem eigenen Kalender anlegen, das Original bleibt daneben stehen.", "Kopie", () -> { e.cal = ""; e.color = 0; startActivity(edit(e)); });
+    }
     private void edit() { startActivity(new Intent(this, EditActivity.class).putExtra("cal", o.ev.cal).putExtra("ev", o.ev.id).putExtra("occ", o.start)); }
 
     private void toDevice() {

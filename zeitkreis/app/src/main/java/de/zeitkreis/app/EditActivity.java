@@ -17,10 +17,15 @@ public class EditActivity extends Base {
     private boolean fresh = true;
     private long dev, occ;
     private EditText title, loc, note, url, quick;
-    private LinearLayout form;
+    private LinearLayout form, picBox;
+    /** Die Seite kann neu entstehen, während Kamera oder Galerie offen sind; Bilder gehen an die aktuelle. */
+    private static EditActivity live;
+    private static int loading;
+    private static final int GALLERY = 1, CAMERA = 2;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        live = this;
         Intent i = getIntent();
         String a = i.getAction();
         if (b != null && b.containsKey("json")) {
@@ -55,7 +60,7 @@ public class EditActivity extends Base {
                 if (i.getBooleanExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, false)) allDay(true);
             }
         }
-        if (e.cal.isEmpty() || !e.cal.startsWith("dev:") && (st.cal(e.cal) == null || st.cal(e.cal).sub())) {
+        if (e.cal.isEmpty() || !e.cal.startsWith("dev:") && (st.cal(e.cal) == null || fresh && st.cal(e.cal).sub())) {
             List<Cal> w = st.writable();
             if (w.isEmpty()) { Cal c = new Cal(); c.name = "Privat"; c.emoji = "😀"; st.putCal(c, true); w = st.writable(); }
             e.cal = w.get(0).id;
@@ -91,12 +96,58 @@ public class EditActivity extends Base {
         title = Ui.input(this, "Titel", e.title, true); title.setTextSize(18); c.addView(title);
         loc = Ui.input(this, "Ort", e.loc, false); url = Ui.input(this, "Link", e.url, false); note = Ui.input(this, e.memo ? "Notiz" : "Beschreibung", e.note, true);
         if (!e.memo) c.addView(loc, Ui.lp(this, -1, -2, 0, 8, 0, 0));
-        c.addView(note, Ui.lp(this, -1, -2, 0, 8, 0, 0)); c.addView(url, Ui.lp(this, -1, -2, 0, 8, 0, 0));
+        c.addView(note, Ui.lp(this, -1, -2, 0, 8, 0, 0)); picBox = Ui.col(this); c.addView(picBox); c.addView(url, Ui.lp(this, -1, -2, 0, 8, 0, 0));
         fields = Ui.col(this);
         form.addView(fields);
         fields();
     }
     private LinearLayout fields;
+
+    private void pics() {
+        picBox.removeAllViews();
+        Cal x = st.cal(e.cal);
+        if (!e.pics.isEmpty()) picBox.addView(Pics.strip(this, e.pics, x != null && x.shared(), n -> startActivity(PicActivity.intent(this, e.pics, n)), n -> { e.pics.remove(n); pics(); }), Ui.lp(this, -1, -2, 0, 8, 0, 0));
+        if (e.cal.startsWith("dev:")) { if (!e.pics.isEmpty()) picBox.addView(Ui.tv(this, "Dieser Kalender kann keine Bilder speichern. Wähle unten einen Kalender von Zeitkreis.", 14, Ui.sub(this)), Ui.lp(this, -1, -2, 4, 8, 4, 0)); return; }
+        if (loading > 0) picBox.addView(Ui.tv(this, "Bild wird geladen ...", 14, Ui.sub(this)), Ui.lp(this, -1, -2, 4, 8, 4, 0));
+        if (e.pics.size() < Pics.MAX) picBox.addView(Ui.button(this, "Bild hinzufügen", false, this::addPic), Ui.lp(this, -2, -2, 0, 8, 0, 0));
+    }
+    private void addPic() {
+        Ui.choose(this, "Bild hinzufügen", Arrays.asList("🌄  Aus der Galerie", "📷  Foto aufnehmen"), -1, k -> {
+            Intent i;
+            if (k == 0) i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            else { android.net.Uri u = Files.camera(this); i = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, u).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(ClipData.newRawUri("Foto", u)); }
+            try { startActivityForResult(i, k == 0 ? GALLERY : CAMERA); } catch (ActivityNotFoundException | SecurityException x) { Ui.toast(this, "Dafür ist keine App installiert"); }
+        });
+    }
+    @Override protected void onActivityResult(int c, int code, Intent i) {
+        if (c != GALLERY && c != CAMERA) { super.onActivityResult(c, code, i); return; }
+        if (code != RESULT_OK || e == null) return;
+        List<android.net.Uri> l = new ArrayList<>();
+        if (c == CAMERA) l.add(android.net.Uri.fromFile(Files.cameraFile(this)));
+        else if (i != null && i.getClipData() != null) for (int k = 0; k < i.getClipData().getItemCount(); k++) l.add(i.getClipData().getItemAt(k).getUri());
+        else if (i != null && i.getData() != null) l.add(i.getData());
+        if (e.pics.size() + l.size() > Pics.MAX) { Ui.toast(this, "Höchstens " + Pics.MAX + " Bilder je Termin"); l = l.subList(0, Math.max(0, Pics.MAX - e.pics.size())); }
+        if (l.isEmpty()) return;
+        String ev = e.id;
+        List<android.net.Uri> get = l;
+        loading++; pics();
+        Pics.bg.execute(() -> {
+            List<String> got = new ArrayList<>();
+            int bad = 0;
+            for (android.net.Uri u : get) try { if (u != null) got.add(Pics.load(getApplicationContext(), u)); } catch (java.io.IOException | RuntimeException x) { bad++; }
+            if (c == CAMERA) Files.cameraFile(getApplicationContext()).delete();
+            int n = bad;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                loading--;
+                EditActivity a = live;
+                if (a == null || a.isFinishing() || a.e == null || a.picBox == null) return;
+                if (a.e.id.equals(ev)) for (String p : got) if (!a.e.pics.contains(p) && a.e.pics.size() < Pics.MAX) a.e.pics.add(p);
+                if (n > 0) Ui.toast(a, n == 1 ? "Ein Bild lässt sich nicht laden" : n + " Bilder lassen sich nicht laden");
+                a.pics();
+            });
+        });
+    }
+    @Override protected void onDestroy() { super.onDestroy(); if (live == this) live = null; }
 
     private void understand() {
         String t = quick.getText().toString().trim();
@@ -136,6 +187,7 @@ public class EditActivity extends Base {
     }
     private void fields() {
         fields.removeAllViews();
+        pics();
         LinearLayout c;
         if (!e.memo) {
             c = Ui.card(this, fields);
@@ -153,6 +205,8 @@ public class EditActivity extends Base {
             Ui.item(c, "Farbe", e.color == 0 ? "Wie der Kalender" : "Eigene Farbe", Ui.dot(this, e.color == 0 ? col : e.color, 18), () -> Ui.color(this, "Farbe des Termins", e.color == 0 ? col : e.color, "Wie der Kalender", x -> { e.color = x; fields(); }));
             Ui.toggle(c, "Anpinnen", e.memo ? "Steht oben in der Liste" : "Steht oben und zeigt einen Countdown", e.pin, on -> e.pin = on);
         }
+        Cal sub = st.cal(e.cal);
+        if (sub != null && sub.sub()) fields.addView(Ui.tv(this, "Deine Änderungen gelten in Zeitkreis und bleiben beim Abgleich erhalten. " + (TimeTree.is(sub) ? "In TimeTree" : "In der Quelle") + " ändert sich nichts.", 14, Ui.onBg(this)), Ui.lp(this, -1, -2, 22, 6, 22, 0));
         if (!e.memo) {
             Ui.header(this, fields, "Erinnerungen");
             c = Ui.card(this, fields);
@@ -162,6 +216,8 @@ public class EditActivity extends Base {
     }
     private void pickCal() {
         List<String> id = new ArrayList<>(), n = new ArrayList<>();
+        Cal own = st.cal(e.cal);
+        if (own != null && own.sub()) { id.add(own.id); n.add(own.emoji + "  " + own.name); }
         for (Cal c : st.writable()) { id.add(c.id); n.add(c.emoji + "  " + c.name + (c.shared() ? " (gemeinsam)" : "")); }
         if (!e.memo && (fresh || dev != 0) && Device.canWrite(this)) for (Device.DCal d : Device.calendars(this)) if (d.write) { id.add("dev:" + d.id); n.add("📱  " + d.name + (d.account.equals(d.name) ? "" : "\n" + d.account)); }
         Ui.choose(this, "Kalender", n, id.indexOf(e.cal), k -> { e.cal = id.get(k); fields(); });
@@ -216,11 +272,13 @@ public class EditActivity extends Base {
     private static int num(EditText t) { try { return Math.min(999, Integer.parseInt(t.getText().toString().trim())); } catch (NumberFormatException x) { return 0; } }
 
     private void save() {
+        if (loading > 0) { Ui.toast(this, "Einen Moment, das Bild wird noch geladen"); return; }
         if (quick != null && title.length() == 0 && quick.length() > 0) understand();
         read();
         if (e.title.isEmpty()) { title.setError("Bitte einen Titel eingeben"); title.requestFocus(); return; }
         // Regel mit festen Wochentagen: der Starttag muss dazugehören, sonst zählt der erste passende Tag
         if (e.rrule.contains("FREQ=WEEKLY") && e.rrule.contains("BYDAY")) { ZonedDateTime z = at(e.start); for (int i = 0; i < 7 && !e.rrule.contains(Recur.code(z.getDayOfWeek())); i++) z = z.plusDays(1); long len = e.end - e.start; e.start = z.toInstant().toEpochMilli(); e.end = e.start + len; }
+        if (e.cal.startsWith("dev:") && !e.pics.isEmpty()) { Ui.confirm(this, "Ohne Bilder speichern?", "Dieser Kalender gehört zu einer anderen App und kann keine Bilder speichern.", "Ohne Bilder", () -> { e.pics.clear(); save(); }); return; }
         if (e.cal.startsWith("dev:")) {
             long c = Long.parseLong(e.cal.substring(4));
             try { if (dev != 0) Device.update(this, dev, c, e); else Device.insert(this, c, e); } catch (RuntimeException x) { Ui.toast(this, "Dieser Kalender hat die Änderung nicht angenommen"); return; }

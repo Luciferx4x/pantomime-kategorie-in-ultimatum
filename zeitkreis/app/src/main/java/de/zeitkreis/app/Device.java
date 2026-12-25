@@ -31,6 +31,12 @@ final class Device {
         return l;
     }
 
+    static boolean writable(Context c, long event) {
+        Ev e = event(c, event);
+        if (e != null && canWrite(c)) for (DCal d : calendars(c)) if (e.cal.equals("dev:" + d.id)) return d.write;
+        return false;
+    }
+
     private static android.database.ContentObserver watch;
     private static final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
     private static long asked;

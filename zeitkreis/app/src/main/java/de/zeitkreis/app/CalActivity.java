@@ -70,8 +70,12 @@ public class CalActivity extends Base {
             hint(l);
         }
         k = Ui.card(this, l);
-        if (c.sub()) Ui.item(k, "Jetzt aktualisieren", TimeTree.is(c) ? "Aus TimeTree, nur lesen" : c.url, null, () -> Net.bg.execute(() -> { try { Ui.toast(this, Job.fetch(st, c) + " Termine geladen"); } catch (Exception e) { Ui.toast(this, "Nicht möglich: " + e.getMessage()); } }));
+        if (c.sub()) Ui.item(k, "Jetzt aktualisieren", TimeTree.is(c) ? "Aus TimeTree" : c.url, null, () -> Net.bg.execute(() -> { try { Ui.toast(this, Job.fetch(st, c) + " Termine geladen"); } catch (Exception e) { Ui.toast(this, "Nicht möglich: " + e.getMessage()); } }));
         else if (!c.shared()) Ui.item(k, "Mit anderen teilen", "Macht daraus einen gemeinsamen Kalender", null, () -> Ui.confirm(this, "Kalender teilen?", "Alle Termine in „" + c.name + "“ werden für die sichtbar, die du einlädst.", "Teilen", () -> { c.key = Sync.newKey(); st.putCal(c, true); Sync.get(this).start(); show(); invite(); }));
+        if (c.sub()) {
+            int own = 0; for (Ev x : st.events(c.id)) if (!x.orig.isEmpty() && !x.orig.equals("-")) own++;
+            if (own > 0) Ui.item(k, "Eigene Änderungen verwerfen", own + (own == 1 ? " Termin wurde" : " Termine wurden") + " hier geändert oder gelöscht", null, () -> Ui.confirm(this, "Änderungen verwerfen?", "Die Termine sehen danach wieder aus wie in der Quelle.", "Verwerfen", () -> { st.original(c.id, null); show(); }));
+        }
         Ui.item(k, "Als Datei exportieren", "ICS, passt zu jeder Kalender-App", null, () -> tryStart(Files.shareIcs(this, c.name, st.events(c.id))));
         Ui.item(k, c.shared() ? "Kalender verlassen" : c.sub() ? "Abo beenden" : "Kalender löschen", null, null, () -> Ui.confirm(this, c.shared() ? "Verlassen?" : "Löschen?", c.shared() ? "Der Kalender verschwindet von diesem Handy. Die anderen behalten ihn." : c.sub() ? "Der Kalender verschwindet von diesem Handy." : "Alle Termine in „" + c.name + "“ werden gelöscht.", c.shared() ? "Verlassen" : "Löschen", () -> { String id = c.id; name = null; st.listen(this, false); st.removeCal(id); finish(); }));
     }

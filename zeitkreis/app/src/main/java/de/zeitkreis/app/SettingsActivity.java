@@ -152,12 +152,16 @@ public class SettingsActivity extends Base {
         Ui.item(c, "Ort hinzufügen", null, null, () -> PlaceActivity.pick(this, o -> { cities.add(o); S.cities(cities); show(); Net.bg.execute(() -> { Discover.refresh(st); Weather.refresh(st); }); }));
         slider(c, "Umkreis", "discKm", 30, 5, 150, " km", false);
         Ui.toggle(c, "Direkt im Kalender zeigen", null, S.on("discInCal", true), on -> { S.put("discInCal", on); st.changed(); });
+        Ui.header(this, l, "Welche Events");
+        c = Ui.card(this, l);
+        for (String[] x : Discover.CATS) Ui.toggle(c, x[1] + "  " + x[2], null, !S.set("discCatOff").contains(x[0]), on -> { S.toggle("discCatOff", x[0]); st.changed(); });
         Ui.header(this, l, "Quellen");
         c = Ui.card(this, l);
         Set<String> off = S.set("discOff");
         boolean tm = !Discover.tmKey().isEmpty();
         Ui.item(c, "Ticketmaster" + (tm ? " ✓" : ""), tm ? "Konzerte, Shows, Theater und Sport sind eingeschaltet" : "Konzerte, Shows, Theater und Sport. Mit Abstand die meisten Events, braucht einen kostenlosen Schlüssel", null, () -> ticketmaster(this, this::show));
-        Ui.toggle(c, "Fußball", "Heimspiele der 1. bis 3. Liga in deinen Orten", !off.contains("Fußball"), on -> S.toggle("discOff", "Fußball"));
+        Ui.toggle(c, "Fußball und Eishockey", "Heimspiele in deinen Orten: 1. bis 3. Liga, Frauen-Bundesliga, DFB-Pokal, DEL und DEL2", !off.contains("Fußball"), on -> S.toggle("discOff", "Fußball"));
+        Ui.toggle(c, "Stadtkalender", "Köln: Kultur und Konzerte der Stadt. Berlin: Straßenfeste und Weihnachtsmärkte", !off.contains("Stadtkalender"), on -> S.toggle("discOff", "Stadtkalender"));
         Ui.toggle(c, "Mobilizon", "Treffen und Kultur aus freien Netzwerken, je nach Stadt wenig", !off.contains("Mobilizon"), on -> S.toggle("discOff", "Mobilizon"));
         Ui.item(c, "Mobilizon-Server", S.str("mobServers", Discover.SERVERS), null, () -> Ui.ask(this, "Mobilizon-Server", "mobilizon.fr mobilize.berlin", S.str("mobServers", Discover.SERVERS), t -> { S.put("mobServers", t.isEmpty() ? Discover.SERVERS : t); show(); Net.bg.execute(() -> Discover.refresh(st)); }));
         Ui.item(c, "Veranstaltungskalender deiner Stadt", "Viele Städte, Vereine und Clubs bieten einen Kalender-Link an. Hier abonnieren", null, () -> Ui.ask(this, "Adresse des Kalenders", "https://... .ics", "", t -> CalActivity.subscribe(this, t, "")));
@@ -251,7 +255,7 @@ public class SettingsActivity extends Base {
         m.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         p.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD); p.setTypeface(m.getTypeface());
         s.box.addView(m, Ui.lp(this, -1, -2, 16, 0, 16, 10)); s.box.addView(p, Ui.lp(this, -1, -2, 16, 0, 16, 10));
-        s.box.addView(Ui.tv(this, "Dein Passwort geht direkt an TimeTree und wird nicht gespeichert. Zeitkreis liest nur und ändert dort nichts.\n\nDas ist kein offizieller Weg: TimeTree kann ihn abschalten oder Konten einschränken.\n\nDu meldest dich sonst mit Google, Apple oder Facebook an? Dann lege in TimeTree zuerst E-Mail und Passwort fest.", 14, Ui.sub(this)), Ui.lp(this, -1, -2, 20, 0, 20, 12));
+        s.box.addView(Ui.tv(this, "Dein Passwort geht direkt an TimeTree und wird nicht gespeichert. Du kannst die Termine in Zeitkreis ändern, in TimeTree ändert sich dadurch nichts.\n\nDas ist kein offizieller Weg: TimeTree kann ihn abschalten oder Konten einschränken.\n\nDu meldest dich sonst mit Google, Apple oder Facebook an? Dann lege in TimeTree zuerst E-Mail und Passwort fest.", 14, Ui.sub(this)), Ui.lp(this, -1, -2, 20, 0, 20, 12));
         s.box.addView(Ui.button(this, "Anmelden", true, () -> {
             String a = m.getText().toString().trim(), b = p.getText().toString();
             if (a.isEmpty() || b.isEmpty()) { Ui.toast(this, "Bitte E-Mail und Passwort eingeben"); return; }
@@ -306,9 +310,12 @@ public class SettingsActivity extends Base {
 
     private void backup() {
         LinearLayout l = page("Sicherung"), c = Ui.card(this, l);
-        Ui.item(c, "Sicherung erstellen", "Als Datei speichern oder senden, z. B. an Google Drive", null, () -> { try { tryStart(Files.shareBackup(this, st.backup())); } catch (Exception e) { Ui.toast(this, "Sicherung nicht möglich"); } });
+        Ui.item(c, "Sicherung erstellen", "Als Datei speichern oder senden, z. B. an Google Drive", null, () -> Net.bg.execute(() -> {
+            try { Intent i = Files.shareBackup(this, st.backup()); int m = st.missing; runOnUiThread(() -> { if (m > 0) Ui.toast(this, m + (m == 1 ? " Bild ist" : " Bilder sind") + " nicht in der Sicherung"); tryStart(i); }); }
+            catch (Exception | OutOfMemoryError e) { Ui.toast(this, "Sicherung nicht möglich"); }
+        }));
         Ui.item(c, "Sicherung einspielen", null, null, () -> forResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), i -> startActivity(new Intent(this, MainActivity.class).setAction(Intent.ACTION_VIEW).setData(i.getData()).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_GRANT_READ_URI_PERMISSION))));
-        l.addView(Ui.tv(this, "Die Datei enthält auch die Codes deiner gemeinsamen Kalender. Gib sie nicht weiter.", 14, Ui.onBg(this)), Ui.lp(this, -1, -2, 22, 8, 22, 0));
+        l.addView(Ui.tv(this, "Die Datei enthält auch die Codes deiner gemeinsamen Kalender. Gib sie nicht weiter.\n\nBilder sind bis zusammen 24 MB dabei. In der automatischen Google-Sicherung des Handys fehlen sie.", 14, Ui.onBg(this)), Ui.lp(this, -1, -2, 22, 8, 22, 0));
     }
 
     private void update() {
@@ -320,7 +327,7 @@ public class SettingsActivity extends Base {
         if (!Updater.allowed(this)) Ui.item(c, "Installation erlauben", "Android fragt einmal nach, damit Zeitkreis sich selbst aktualisieren darf", null, () -> Updater.askPermission(this));
         if (set) l.addView(Ui.button(this, "Jetzt nach Updates suchen", true, () -> { updState = "Suche ..."; show(); Net.bg.execute(() -> { String r; Updater.Info i = null; try { i = Updater.check(); r = i == null ? "Du hast die neueste Version" : "Version " + i.name + " ist da"; } catch (Exception e) { r = "Nicht möglich: " + e.getMessage(); } Updater.Info f = i; updState = r; runOnUiThread(() -> { if (isFinishing()) return; show(); if (f != null) Ui.confirm(this, "Update auf " + f.name, f.notes.isEmpty() ? "Deine Termine bleiben erhalten." : f.notes, "Installieren", () -> { if (!Updater.allowed(this)) { Updater.askPermission(this); return; } Ui.toast(this, "Update wird geladen ..."); Net.bg.execute(() -> { try { Updater.install(this, f); } catch (Exception e) { Ui.toast(this, "Update nicht möglich: " + e.getMessage()); } }); }); }); }); }), Ui.lp(this, -1, -2, 14, 10, 14, 0));
         c = Ui.card(this, l);
-        Ui.item(c, "Datenschutz", "Was das Handy verlässt", null, () -> Ui.info(this, "Datenschutz", "Zeitkreis hat keine Werbung und keine Statistik. Private Termine bleiben auf dem Handy.\n\nGemeinsame Kalender laufen verschlüsselt über öffentliche MQTT-Vermittler. Diese sehen deine IP-Adresse, aber keine Inhalte. Sie sind kostenlos und ohne Garantie, darum behält jedes Handy immer den vollen Kalender.\n\nFür Wetter, Ortssuche und Events werden der gewählte Ort und deine IP-Adresse an Open-Meteo, Mobilizon, OpenLigaDB und, falls eingerichtet, Ticketmaster übertragen. Feiertage und Ferien kommen von Nager.Date und OpenHolidays.\n\nMeldest du dich bei TimeTree an, gehen E-Mail und Passwort einmal direkt dorthin. Gespeichert wird nur die Sitzung auf diesem Handy."));
-        Ui.item(c, "Quellen", "Open-Meteo, OpenHolidays, Nager.Date, Mobilizon, OpenLigaDB, Eclipse Paho. TimeTree-Ablauf nach dem Projekt TimeTree Exporter. Zeitkreis gehört nicht zu TimeTree", null, null);
+        Ui.item(c, "Datenschutz", "Was das Handy verlässt", null, () -> Ui.info(this, "Datenschutz", "Zeitkreis hat keine Werbung und keine Statistik. Private Termine bleiben auf dem Handy.\n\nGemeinsame Kalender laufen verschlüsselt über öffentliche MQTT-Vermittler. Diese sehen deine IP-Adresse, aber keine Inhalte. Bilder in gemeinsamen Kalendern gehen denselben Weg, verkleinert und ohne Aufnahmeort. Sie sind kostenlos und ohne Garantie, darum behält jedes Handy immer den vollen Kalender.\n\nFür Wetter, Ortssuche und Events werden der gewählte Ort und deine IP-Adresse an Open-Meteo, Mobilizon und, falls eingerichtet, Ticketmaster übertragen. OpenLigaDB, stadt-koeln.de und berlin.de sehen nur deine IP-Adresse. Feiertage und Ferien kommen von Nager.Date und OpenHolidays.\n\nMeldest du dich bei TimeTree an, gehen E-Mail und Passwort einmal direkt dorthin. Gespeichert wird nur die Sitzung auf diesem Handy."));
+        Ui.item(c, "Quellen", "Open-Meteo, OpenHolidays, Nager.Date, Mobilizon, OpenLigaDB, Offene Daten Köln, Berlin.de, Eclipse Paho. TimeTree-Ablauf nach dem Projekt TimeTree Exporter. Zeitkreis gehört nicht zu TimeTree", null, null);
     }
 }

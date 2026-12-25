@@ -126,6 +126,69 @@ public class UiTest {
         } finally { FakeCal.twice = false; }
     }
 
+    static byte[] photo(int w, int h, int color, int turn) throws Exception {
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b); k.drawColor(color); Paint p = new Paint(); p.setColor(0xFFFFFFFF); k.drawRect(0, 0, w / 2f, h / 4f, p);
+        java.util.Random r = new java.util.Random(1); for (int i = 0; i < 4000; i++) { p.setColor(r.nextInt() | 0xFF000000); k.drawRect(r.nextInt(w), h / 2f + r.nextInt(h / 2), w, h, p); }
+        ByteArrayOutputStream o = new ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, 95, o); byte[] j = o.toByteArray(); if (turn == 0) return j;
+        ByteArrayOutputStream x = new ByteArrayOutputStream(); x.write(j, 0, 2); // EXIF mit Drehung voranstellen
+        x.write(new byte[]{(byte) 0xFF, (byte) 0xE1, 0, 34, 'E', 'x', 'i', 'f', 0, 0, 'M', 'M', 0, 42, 0, 0, 0, 8, 0, 1, 1, 18, 0, 3, 0, 0, 0, 1, 0, (byte) turn, 0, 0, 0, 0, 0, 0}); x.write(j, 2, j.length - 2); return x.toByteArray();
+    }
+    void idle() throws Exception { for (int i = 0; i < 4; i++) { Pics.bg.submit(() -> { }).get(); ShadowLooper.idleMainLooper(); } }
+    static int count(View v, String d) { int n = v.getContentDescription() != null && v.getContentDescription().toString().matches(d) ? 1 : 0; if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) n += count(((ViewGroup) v).getChildAt(i), d); return n; }
+
+    @Test public void eventFilter() throws Exception {
+        Discover.Item p = Discover.Item.of(new JSONObject().put("t", "Rheinpark-Party").put("c", "Köln").put("q", "Mobilizon").put("s", at(1, 21, 0)).put("e", at(1, 23, 0)).put("i", "2")), w = Discover.Item.of(new JSONObject().put("t", "Großer Weihnachtsmarkt").put("c", "Köln").put("q", "Stadtkalender").put("s", at(-5, 11, 0)).put("e", at(20, 23, 0)).put("i", "3")), k = Discover.cached(st).get(0);
+        java.lang.reflect.Field f = Discover.class.getDeclaredField("mem"); f.setAccessible(true); f.set(null, new ArrayList<>(Arrays.asList(w, p, Discover.Item.of(k.json()))));
+        try {
+            MainActivity a = open(MainActivity.class, null); click(a.root, "Entdecken"); shot(a.root, "45-kategorien");
+            assertNotNull(find(a.root, "Rheinpark-Party")); assertNotNull(find(a.root, "Weihnachtskonzert")); assertNotNull(find(a.root, "Über mehrere Tage"));
+            assertTrue(inCal("Rheinpark-Party")); assertFalse("Dauerhaftes nicht im Kalender", inCal("Großer Weihnachtsmarkt"));
+            click(a.root, "Partys: an"); assertNull(find(a.root, "Rheinpark-Party")); assertNotNull(find(a.root, "Weihnachtskonzert")); assertFalse(inCal("Rheinpark-Party")); assertTrue(inCal("Weihnachtskonzert"));
+            click(a.root, "Konzerte: an"); click(a.root, "Feste und Kultur: an"); assertNotNull(find(a.root, "Alles ausgeblendet")); click(a.root, "Partys: aus"); assertNotNull(find(a.root, "Rheinpark-Party"));
+        } finally { f.set(null, null); }
+    }
+    boolean inCal(String t) { for (Occ o : Repo.range(app, LocalDate.now().minusDays(1), LocalDate.now().plusDays(9), null)) if (o.title.equals(t)) return true; return false; }
+
+    @Test public void subscribedEdit() throws Exception {
+        Cal c = new Cal(); c.name = "Abo"; c.url = "https://example.org/a.ics"; st.putCal(c, false);
+        Ev e = new Ev(); e.title = "Vereinsabend"; e.start = at(1, 19, 0); e.end = at(1, 21, 0); st.importAll(c.id, Collections.singletonList(e), true);
+        EventActivity v = open(EventActivity.class, EventActivity.intent(app, e, e.start)); assertNull(find(v.root, "Original")); click(v.root, "Bearbeiten"); Intent i = shadowOf(v).getNextStartedActivity();
+        EditActivity x = open(EditActivity.class, i); assertNotNull(find(x.root, "bleiben beim Abgleich erhalten")); edit(x.root, "Titel").setText("Vereinsabend mit Quiz"); click(x.root, "Speichern");
+        assertEquals("Vereinsabend mit Quiz", st.event(c.id, e.id).title); v = open(EventActivity.class, EventActivity.intent(app, e, e.start)); shot(v.root, "46-abo"); click(v.root, "Original wiederherstellen"); assertEquals("Vereinsabend", st.event(c.id, e.id).title);
+    }
+    static EditText edit(View v, String hint) { if (v instanceof EditText && hint.contentEquals(String.valueOf(((EditText) v).getHint()))) return (EditText) v; if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { EditText r = edit(((ViewGroup) v).getChildAt(i), hint); if (r != null) return r; } return null; }
+
+    @Test public void pictures() throws Exception {
+        Assume.assumeTrue(sdk() >= 26); // darunter gibt es im Test keine echten Bilder
+        byte[] a = photo(4000, 3000, 0xFF2266CC, 6), b = photo(900, 600, 0xFF22AA55, 0);
+        Uri ua = Uri.parse("content://bilder/1"), ub = Uri.parse("content://bilder/2"), uc = Uri.parse("content://bilder/3");
+        ShadowContentResolver q = shadowOf(app.getContentResolver()); q.registerInputStream(ua, new ByteArrayInputStream(a)); q.registerInputStream(ub, new ByteArrayInputStream(b)); q.registerInputStream(uc, new ByteArrayInputStream("kein Bild".getBytes()));
+        EditActivity e = open(EditActivity.class, new Intent().putExtra("cal", fam).putExtra("ev", grill.id));
+        click(e.root, "Bild hinzufügen"); click(dialog(), "Aus der Galerie");
+        Intent want = shadowOf(e).getNextStartedActivityForResult().intent; assertEquals("image/*", want.getType());
+        ClipData cd = ClipData.newRawUri("", ua); cd.addItem(new ClipData.Item(ub)); cd.addItem(new ClipData.Item(uc)); Intent res = new Intent(); res.setClipData(cd);
+        e.onActivityResult(1, Activity.RESULT_OK, res); idle();
+        assertEquals("zwei Bilder, die kaputte Datei nicht", 2, count(e.root, "Bild \\d von \\d")); shot(e.root, "42-bild-bearbeiten");
+        click(e.root, "Speichern"); Ev s = st.event(fam, grill.id); assertEquals(2, s.pics.size());
+        Bitmap x = BitmapFactory.decodeFile(Pics.file(app, s.pics.get(0)).getPath()); assertEquals("gedreht und verkleinert", 1200, x.getWidth()); assertEquals(1600, x.getHeight()); assertTrue(Pics.file(app, s.pics.get(0)).length() <= Pics.BYTES);
+        assertTrue("weiße Ecke wandert nach rechts oben", Color.red(x.getPixel(1190, 10)) > 240 && Color.red(x.getPixel(800, 10)) < 80);
+        EventActivity v = open(EventActivity.class, EventActivity.intent(app, s, s.start)); idle(); shot(v.root, "43-bild-termin"); click(v.root, "Bild 2 von 2");
+        Intent pi = shadowOf(v).getNextStartedActivity(); assertEquals(1, pi.getIntExtra("pos", 0));
+        PicActivity g = open(PicActivity.class, new Intent(pi)); idle(); assertNotNull(find(g.root, "2 von 2")); click(g.root, "Nächstes Bild"); idle(); assertNotNull(find(g.root, "1 von 2")); shot(g.root, "44-bild-gross");
+        click(g.root, "Bild teilen"); Intent sh = shadowOf(g).getNextStartedActivity().getParcelableExtra(Intent.EXTRA_INTENT); assertEquals("image/jpeg", sh.getType());
+
+        // Sicherung hin und zurück
+        String bak = st.backup(); assertEquals(0, st.missing); for (String i : s.pics) assertTrue(Pics.file(app, i).delete());
+        st.restore(bak); for (String i : s.pics) assertTrue(Pics.has(app, i));
+        // Kamera, während die Seite neu entsteht
+        q.registerInputStream(Uri.fromFile(Files.cameraFile(app)), new ByteArrayInputStream(photo(800, 800, 0xFFCC2222, 0)));
+        EditActivity o = open(EditActivity.class, new Intent().putExtra("cal", fam).putExtra("ev", grill.id)); click(o.root, "Bild hinzufügen"); click(dialog(), "Foto aufnehmen"); Intent cam = shadowOf(o).getNextStartedActivityForResult().intent; assertNotNull(cam.getParcelableExtra(android.provider.MediaStore.EXTRA_OUTPUT));
+        o.onActivityResult(2, Activity.RESULT_OK, null); EditActivity n = open(EditActivity.class, new Intent().putExtra("cal", fam).putExtra("ev", grill.id)); idle();
+        assertEquals(3, count(n.root, "Bild \\d von \\d")); click(n.root, "Bild 1 entfernen"); click(n.root, "Speichern"); assertEquals(2, st.event(fam, grill.id).pics.size());
+        // Aufräumen lässt Benutztes und Frisches stehen
+        File old = Pics.file(app, s.pics.get(0)), use = Pics.file(app, s.pics.get(1)); assertTrue(old.exists()); Pics.clean(st); assertTrue(old.exists()); old.setLastModified(1000); use.setLastModified(1000); Pics.clean(st); assertFalse(old.exists()); assertTrue(use.exists());
+    }
+
     @Test public void timeTreeLogin() throws Exception {
         SettingsActivity a = open(SettingsActivity.class, new Intent().putExtra("s", "compat"));
         click(a.root, "Mit TimeTree anmelden"); shot(dialog(), "40-timetree"); assertNotNull(find(dialog(), "wird nicht gespeichert"));
