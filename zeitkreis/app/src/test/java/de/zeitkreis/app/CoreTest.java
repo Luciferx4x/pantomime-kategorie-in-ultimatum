@@ -223,4 +223,35 @@ public class CoreTest {
         int bar = 0, club = 0; for (Discover.Item i : Discover.calm(l)) { if (i.place.equals("Club")) { club++; assertFalse(i.rep); } else { bar++; assertTrue(i.rep); } }
         assertEquals(7, bar); assertEquals(3, club);
     }
+
+    /** Termine auf Club-Webseiten (schema.org), einzeln und als Liste. */
+    @Test public void sites() throws Exception {
+        String day = LocalDate.now().plusDays(5).toString(), next = LocalDate.now().plusDays(6).toString(), late = LocalDate.now().plusDays(300).toString();
+        String e = "{\"@type\":\"%s\",\"name\":\"%s\",\"url\":\"https://c/%2$s\",\"startDate\":\"%s\",\"endDate\":\"%s\",\"eventStatus\":\"https://schema.org/%s\",\"location\":{\"@type\":\"Place\",\"name\":\"Twenty One\",\"address\":{\"streetAddress\":\"Gottschedstraße 2\",\"addressLocality\":\"%s\"}%s}}";
+        String geo = ",\"geo\":{\"latitude\":%s,\"longitude\":12.37}";
+        String h = "<script type=\"application/ld+json\">{\"@type\":\"CollectionPage\",\"mainEntity\":{\"@type\":\"ItemList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"item\":" + String.join("},{\"@type\":\"ListItem\",\"item\":",
+                String.format(e, "Event", "KKBB", day + "T22:00:00+01:00", next + "T05:30:00+01:00", "EventScheduled", "Leipzig", String.format(geo, "51.34")), String.format(e, "Event", "Weg", day + "T22:00:00+01:00", "", "EventCancelled", "Leipzig", ""), String.format(e, "Event", "Fern", day + "T22:00:00+01:00", "", "EventScheduled", "Leipzig", String.format(geo, "52.50")),
+                String.format(e, "Event", "Später", late + "T22:00:00+01:00", "", "EventScheduled", "Leipzig", "")) + "}]}}</script><script type='application/ld+json'>kaputt{</script><script type=\"application/ld+json\">[" + String.format(e, "MusicEvent", "Chorkonzert", day + "T19:00", "", "EventScheduled", "Leipzig", "") + "," + String.format(e, "Event", "Anderswo", day + "T19:00", "", "EventScheduled", "Halle", "") + "]</script>";
+        StringBuilder r = new StringBuilder();
+        for (Discover.Item i : Discover.parseSite(h, "Leipzig", 51.34, 12.37, 15)) r.append(i.title).append('|').append(i.cat).append('|').append(i.place).append('|').append((i.end - i.start) / 60000).append(';');
+        assertEquals("KKBB|party|Twenty One, Gottschedstraße 2, Leipzig|450;Chorkonzert|konzert|Twenty One, Gottschedstraße 2, Leipzig|120;", r.toString());
+        assertEquals(4, Discover.parseSite(h, "", 0, 0, 0).size()); assertTrue(Discover.parseSite("<html></html>", "", 0, 0, 0).isEmpty());
+        S.put("clubSites", "https://a/\nhttps://b/x"); assertEquals(Arrays.asList("https://a/", "https://b/x"), Discover.ownSites()); S.put("clubSites", ""); assertTrue(Discover.ownSites().isEmpty());
+    }
+
+    /** Eintritt und Ende, Aufbau wie auf den echten Seiten. */
+    @Test public void prices() throws Exception {
+        long a = t(2026, 12, 26, 22, 0);
+        String h = "<meta itemprop=\"endDate\" content=\"2026-12-27T05:00:00+01:00\"><h4 class=\"h6 m-0\">Abendkasse</h4><div><span content=\"EUR\">\n 7,00 EUR\n</span></div><h4 class=\"h6 m-0\">Vorverkauf</h4> <div class=\" mb-2\">15,70 EUR</div>";
+        JSONObject o = Discover.parseDetail(h, a); assertEquals("Vorverkauf 15,70 €, Abendkasse 7 €", o.getString("p")); assertEquals(t(2026, 12, 27, 5, 0), o.getLong("e"));
+        o = Discover.parseDetail("<meta itemprop=\"endDate\" content=\"2026-12-26T04:00:00+01:00\"><p>Achtung es gibt kein Vorverkauf, wir erheben lediglich ab 22 Uhr einen Kulturbeitrag von 5,- € (Studenten 3,- €)</p>", a); assertEquals("5 €", o.getString("p")); assertEquals(t(2026, 12, 27, 4, 0), o.getLong("e"));
+        assertEquals("", Discover.parseDetail("<p>Caipi nur 7,50€. Bier 3 Euro.</p><article id=\"event-teaser-1\">Eintritt 9 €</article>", a).getString("p")); assertEquals("frei", Discover.parseDetail("<p>Der Eintritt ist frei!</p>", a).getString("p")); assertEquals("", Discover.parseDetail("<p>Bis 23 Uhr freier Eintritt</p>", a).getString("p"));
+        assertEquals("5 €", Discover.parseDetail("<p>Kulturbeitrag ab 22:00 Uhr für unsere Künstler 5,-€ (3,-€ Studenten)</p>", a).getString("p"));
+        String t = "{\"name\":\"%s\",\"price\":\"%s\",\"priceCurrency\":\"EUR\",\"availability\":\"https://schema.org/%s\"}";
+        Discover.Item x = new Discover.Item(); Discover.offers(x, new JSONArray("[" + String.join(",", String.format(t, "EARLY BIRD", "7.00", "SoldOut"), String.format(t, "EARLY BIRD II", "8.00", "InStock"), String.format(t, "FASTLANE", "9.90", "InStock"), String.format(t, "Girls 3+1", "28.00", "InStock"), String.format(t, "STUDI TICKET", "5.00", "InStock")) + "]"));
+        assertEquals("ab 8 €, Studierende 5 €", x.price); assertEquals("EARLY BIRD: 7 € (ausverkauft)\nEARLY BIRD II: 8 €\nFASTLANE: 9,90 €\nGirls 3+1: 28 €\nSTUDI TICKET: 5 €", Discover.Item.of(x.json().put("t", "x")).fees);
+        String[][] one = {{"20", "InStock", "20 €"}, {"0", "OutOfStock", ""}, {"7", "SoldOut", "Vorverkauf ausverkauft"}, {"0", "InStock", "frei"}};
+        for (String[] c : one) { Discover.offers(x, new JSONObject(String.format(t, "", c[0], c[1]))); assertEquals(c[2], x.price); } Discover.offers(x, null); assertEquals("", x.price);
+        Discover.Item i = new Discover.Item(); i.title = "x"; i.price = "5 €"; assertEquals("5 €", Discover.Item.of(i.json()).price); assertEquals("Eintritt: 5 €", i.ev().note);
+    }
 }

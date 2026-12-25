@@ -63,7 +63,8 @@ public class LiveTest {
     @Test public void reach() throws Exception {
         for (String q : System.getenv("ZK_ORTE").split(",")) {
             S.cities(new ArrayList<>(Discover.search(q).subList(0, 1))); long t = System.currentTimeMillis(); Discover.refresh(st); Map<String, Integer> n = new TreeMap<>(); int p = 0;
-            for (Discover.Item i : Discover.cached(st)) { n.merge(i.src + " " + i.cat, 1, Integer::sum); if (i.cat.equals("party") && p++ < 45) System.out.println("   " + Instant.ofEpochMilli(i.start).atZone(ZoneId.of("Europe/Berlin")).toLocalDateTime() + " " + i.title + " | " + i.place + (i.rep ? " (Serie)" : "")); }
+            for (Discover.Item i : Discover.cached(st)) if (!i.price.isEmpty()) n.merge("mit Preis " + i.cat, 1, Integer::sum);
+            for (Discover.Item i : Discover.cached(st)) { n.merge(i.src + " " + i.cat, 1, Integer::sum); if (i.cat.equals("party") && p++ < 45) System.out.println("   " + Instant.ofEpochMilli(i.start).atZone(ZoneId.of("Europe/Berlin")).toLocalDateTime() + " " + i.title + " | " + i.place + " | " + (i.price.isEmpty() ? "-" : i.price) + " | bis " + Instant.ofEpochMilli(i.end).atZone(ZoneId.of("Europe/Berlin")).toLocalTime() + (i.rep ? " (Serie)" : "")); }
             System.out.println("REICHWEITE " + q + " " + n + ", " + (System.currentTimeMillis() - t) / 1000 + " s " + Discover.error);
         }
     }

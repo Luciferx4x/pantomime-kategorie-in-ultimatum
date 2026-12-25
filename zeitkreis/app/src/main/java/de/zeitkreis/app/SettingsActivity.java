@@ -159,6 +159,9 @@ public class SettingsActivity extends Base {
         c = Ui.card(this, l);
         Set<String> off = S.set("discOff");
         boolean tm = !Discover.tmKey().isEmpty();
+        Ui.toggle(c, "Webseiten der Clubs", "Termine direkt vom Club. In Leipzig: Twenty One (Leipzig Beatzz) und Club N39", !off.contains(Discover.SITES), on -> S.toggle("discOff", Discover.SITES));
+        for (String u : Discover.ownSites()) Ui.item(c, u.replaceFirst("^https?://(www\\.)?", "").replaceAll("/$", ""), "Von dir hinzugefügt", Ui.icon(this, R.drawable.ic_close, "Entfernen", Ui.sub(this), () -> { List<String> w = Discover.ownSites(); w.remove(u); S.put("clubSites", android.text.TextUtils.join("\n", w)); show(); Net.bg.execute(() -> Discover.refresh(st)); }), null);
+        Ui.item(c, "Club oder Veranstalter hinzufügen", "Adresse der Seite mit den Terminen einfügen", null, () -> Ui.ask(this, "Webseite mit Terminen", "https://...", "", t -> addSite(t.trim())));
         Ui.toggle(c, "Clubs, Partys und Konzerte", "Programm von PRINZ und urbanite für 20 deutsche Großstädte und ihr Umland", !off.contains(Discover.CLUBS), on -> S.toggle("discOff", Discover.CLUBS));
         Ui.toggle(c, "Feste und Kultur", "Offene Kalender von Städten und Regionen in Deutschland, gesammelt von destination.one", !off.contains(Discover.REGION), on -> S.toggle("discOff", Discover.REGION));
         Ui.toggle(c, "Kulturzentren", "Konzerte und Partys der alternativen Szene von radar.squat.net, zurzeit vor allem Berlin", !off.contains(Discover.RADAR), on -> S.toggle("discOff", Discover.RADAR));
@@ -168,6 +171,22 @@ public class SettingsActivity extends Base {
         Ui.toggle(c, "Mobilizon", "Treffen und Kultur aus freien Netzwerken, je nach Stadt wenig", !off.contains("Mobilizon"), on -> S.toggle("discOff", "Mobilizon"));
         Ui.item(c, "Mobilizon-Server", S.str("mobServers", Discover.SERVERS), null, () -> Ui.ask(this, "Mobilizon-Server", "mobilizon.fr mobilize.berlin", S.str("mobServers", Discover.SERVERS), t -> { S.put("mobServers", t.isEmpty() ? Discover.SERVERS : t); show(); Net.bg.execute(() -> Discover.refresh(st)); }));
         Ui.item(c, "Veranstaltungskalender deiner Stadt", "Viele Städte, Vereine und Clubs bieten einen Kalender-Link an. Hier abonnieren", null, () -> Ui.ask(this, "Adresse des Kalenders", "https://... .ics", "", t -> CalActivity.subscribe(this, t, "")));
+    }
+    private void addSite(String t) {
+        if (t.isEmpty()) return;
+        String u = "https://" + t.replaceFirst("(?i)^https?://", "");
+        Ui.toast(this, "Sehe nach ...");
+        Net.bg.execute(() -> {
+            int n = 0; boolean net = true;
+            try { n = Discover.parseSite(Net.get(u), "", 0, 0, 0).size(); } catch (Exception e) { net = false; }
+            int k = n; boolean ok = net;
+            runOnUiThread(() -> {
+                if (k == 0) { Ui.toast(this, ok ? "Auf dieser Seite sind keine lesbaren Termine. Versuche die Seite mit dem Programm" : "Die Seite ist nicht erreichbar"); return; }
+                List<String> w = Discover.ownSites(); if (!w.contains(u)) w.add(u);
+                S.put("clubSites", android.text.TextUtils.join("\n", w)); Ui.toast(this, k + (k == 1 ? " Termin" : " Termine") + " gefunden"); show();
+                Net.bg.execute(() -> Discover.refresh(st));
+            });
+        });
     }
     static void ticketmaster(Base a, Runnable then) {
         Ui.Sheet s = Ui.sheet(a, "Ticketmaster einschalten");

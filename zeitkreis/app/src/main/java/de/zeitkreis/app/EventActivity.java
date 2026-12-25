@@ -54,6 +54,8 @@ public class EventActivity extends Base {
         c.addView(h);
         if (!o.loc.isEmpty()) Ui.item(c, o.loc, "Route anzeigen", null, () -> tryStart(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(o.loc)))));
         String url = e != null ? e.url : o.src == Occ.DISCOVER ? o.info : "";
+        Discover.Item fee = o.src == Occ.DISCOVER ? Discover.find(st, url, o.start) : new Discover.Item();
+        if (!fee.price.isEmpty()) Ui.item(c, "🎟️  " + fee.price, fee.fees.isEmpty() ? "Eintritt" : fee.fees, null, null);
         if (!url.isEmpty()) Ui.item(c, "Link öffnen", url, null, () -> tryStart(new Intent(Intent.ACTION_VIEW, Uri.parse(url.contains("://") ? url : "https://" + url))));
         if (!o.info.isEmpty() && o.src != Occ.DISCOVER) { Ui.divider(c); TextView t = Ui.pad(Ui.tv(this, o.info, 15.5f, Ui.text(this)), 16, 12); t.setTextIsSelectable(true); t.setAutoLinkMask(android.text.util.Linkify.WEB_URLS | android.text.util.Linkify.PHONE_NUMBERS); t.setText(o.info); c.addView(t); }
         if (e != null && !e.pics.isEmpty()) c.addView(Pics.strip(this, e.pics, cal != null && cal.shared(), n -> startActivity(PicActivity.intent(this, e.pics, n)), null), Ui.lp(this, -1, -2, 16, 4, 16, 14));
@@ -109,7 +111,7 @@ public class EventActivity extends Base {
     private Ev ev() {
         if (o.ev != null) return o.ev;
         if (o.src == Occ.DEVICE) { Ev e = Device.event(this, o.devId); if (e != null) return e; }
-        Ev e = new Ev(); e.title = o.title; e.loc = o.loc; e.start = o.start; e.end = o.end; e.allDay = o.allDay; if (o.src == Occ.DISCOVER) e.url = o.info; else e.note = o.info; return e;
+        Ev e = new Ev(); e.title = o.title; e.loc = o.loc; e.start = o.start; e.end = o.end; e.allDay = o.allDay; if (o.src == Occ.DISCOVER) { e.url = o.info; String p = Discover.find(st, o.info, o.start).price; if (!p.isEmpty()) e.note = "Eintritt: " + p; } else e.note = o.info; return e;
     }
     private Intent edit(Ev e) { return new Intent(this, EditActivity.class).putExtra("json", e.json().toString()).putExtra("cal", e.cal).putExtra("start", o.start); }
     /** Manche Kalender erlauben keine Änderung, etwa Feiertage oder nur freigegebene. Dann entsteht eine eigene Kopie. */
