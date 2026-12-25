@@ -8,8 +8,8 @@ import android.widget.*;
 /** Erster Start: Name, Wohnort, vorhandene Kalender. */
 public class WelcomeActivity extends Base {
     private EditText name;
-    @Override protected void onCreate(Bundle b) { super.onCreate(b); show(); }
-    @Override public void changed() { show(); }
+    @Override protected void onCreate(Bundle b) { super.onCreate(b); show(); if (b == null) { S.put("tmp_calAsked", true); need(() -> { st.changed(); show(); }, CAL); } }
+    @Override public void changed() { if (name == null || !name.hasFocus()) show(); }
     private void show() {
         if (name != null && name.length() > 0) S.put("myName", name.getText().toString().trim());
         root.removeAllViews();
@@ -28,7 +28,7 @@ public class WelcomeActivity extends Base {
         if (r.length > 0) Ui.item(c, S.country().equals("CH") ? "Kanton" : "Bundesland", S.region().isEmpty() ? "Bitte wählen, bestimmt die Feiertage" : Holidays.name(r, S.region()), null, () -> SettingsActivity.region(this, this::show));
         c = Ui.card(this, l);
         boolean dv = Device.has(this, Manifest.permission.READ_CALENDAR);
-        Ui.item(c, dv ? "Vorhandene Kalender verbunden ✓" : "Vorhandene Kalender anzeigen", dv ? Device.calendars(this).size() + " Kalender auf diesem Handy gefunden" : "Google, Samsung, Outlook und andere", null, dv ? null : () -> need(() -> { st.changed(); show(); }, Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR));
+        Ui.item(c, dv ? "Vorhandene Kalender verbunden ✓" : "Vorhandene Kalender anzeigen", dv ? Device.calendars(this).size() + " Kalender auf diesem Handy gefunden" : "Google, Samsung, Outlook und andere", null, dv ? null : () -> connect(() -> { st.changed(); show(); }));
         if (Build.VERSION.SDK_INT >= 33) { boolean n = Device.has(this, Manifest.permission.POST_NOTIFICATIONS); Ui.item(c, n ? "Erinnerungen erlaubt ✓" : "Erinnerungen erlauben", null, null, n ? null : () -> need(this::show, Manifest.permission.POST_NOTIFICATIONS)); }
         l.addView(Ui.button(this, "Los geht's", true, () -> { String x = name.getText().toString().trim(); if (!x.isEmpty()) S.put("myName", x); S.put("welcomed", true); finish(); }), Ui.lp(this, -1, -2, 14, 16, 14, 24));
     }

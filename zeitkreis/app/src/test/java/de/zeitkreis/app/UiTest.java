@@ -36,16 +36,18 @@ public class UiTest {
         public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
             MatrixCursor c = new MatrixCursor(p);
             long d = LocalDate.now().plusDays(1).atTime(9, 0).atZone(Z).toInstant().toEpochMilli();
-            if (u.getPath().startsWith("/calendars")) c.addRow(new Object[]{7L, "ich@example.org", "ich@example.org", 0x0EA5E9, 700});
+            if (u.getPath().startsWith("/calendars")) c.addRow(new Object[]{7L, "ich@example.org", "ich@example.org", 0x0EA5E9, 700, "com.google", 0});
             else if (u.getPath().startsWith("/instances")) c.addRow(new Object[]{42L, "Google-Termin", d, d + 5400000, 0, 0x0EA5E9, 7L, "Büro", "Notiz", "ich@example.org", 1});
+            if (twice && u.getPath().startsWith("/instances")) c.addRow(new Object[]{43L, "google-termin ", d, d + 5400000, 0, 0x0EA5E9, 8L, "", "", "Arbeit", 1});
             else if (u.getPath().startsWith("/events")) c.addRow(new Object[]{"Google-Termin", d, null, "P5400S", 0, "Europe/Berlin", "FREQ=WEEKLY", "Büro", "Notiz", 7L, "ich@example.org", 0x0EA5E9});
             else if (u.getPath().startsWith("/reminders")) c.addRow(new Object[]{10});
             return c;
         }
+        static ContentValues calUpdate; static boolean twice;
         public String getType(Uri u) { return null; }
         public Uri insert(Uri u, ContentValues v) { if (u.getPath().startsWith("/events")) lastInsert = v; return ContentUris.withAppendedId(u, 99); }
         public int delete(Uri u, String s, String[] a) { return 1; }
-        public int update(Uri u, ContentValues v, String s, String[] a) { lastInsert = v; return 1; }
+        public int update(Uri u, ContentValues v, String s, String[] a) { if (u.getPath().startsWith("/calendars")) calUpdate = v; else lastInsert = v; return 1; }
     }
 
     static long at(int day, int h, int m) { return LocalDate.now().plusDays(day).atTime(h, m).atZone(Z).toInstant().toEpochMilli(); }
@@ -106,6 +108,22 @@ public class UiTest {
         for (String[] v : new String[][]{{"Merkliste", "07-merkliste"}, {"Entdecken", "08-entdecken"}, {"Neues", "09-neues"}, {"Mehr", "10-mehr"}}) { click(r, v[0]); shot(r, v[1]); }
         click(r, "Entdecken"); click(r, "In meinen Kalender: Weihnachtskonzert"); assertTrue(st.events(own).stream().anyMatch(e -> e.title.equals("Weihnachtskonzert")));
         click(a.root.getChildAt(2), "Kalender"); click(r, "Kalender ein- und ausblenden"); shot(dialog(), "11-filter"); assertNotNull(find(dialog(), "Familie"));
+    }
+
+    static long count(List<Occ> l, String t) { return l.stream().filter(o -> o.title.trim().equalsIgnoreCase(t)).count(); }
+    @Test public void otherAppsComeInAutomatically() throws Exception {
+        FakeCal.calUpdate = null; FakeCal.twice = true;
+        try {
+            Device.fetch(app, true);
+            assertEquals("abgewählter Kalender wird eingeschaltet", 1, (int) FakeCal.calUpdate.getAsInteger("sync_events"));
+            FakeCal.calUpdate = null; Device.fetch(app, true); assertNull("nur einmal je Kalender", FakeCal.calUpdate);
+            LocalDate d = LocalDate.now().plusDays(1);
+            assertEquals(1, count(Repo.range(app, d, d), "Google-Termin"));
+            S.put("devUnique", false); assertEquals(2, count(Repo.range(app, d, d), "Google-Termin")); S.put("devUnique", true);
+            Device.stop(app); Device.start(app); int[] n = {0}; Store.Listener x = () -> n[0]++; ShadowLooper.idleMainLooper(); st.listen(x, true);
+            app.getContentResolver().notifyChange(android.provider.CalendarContract.CONTENT_URI, null);
+            ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS); assertTrue("Änderung kommt sofort an", n[0] > 0); st.listen(x, false); Device.stop(app);
+        } finally { FakeCal.twice = false; }
     }
 
     @Test public void eventScreen() throws Exception {

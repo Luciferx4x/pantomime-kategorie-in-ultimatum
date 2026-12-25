@@ -84,7 +84,20 @@ abstract class Base extends Activity implements Store.Listener {
         perms.put(++next, then);
         requestPermissions(miss.toArray(new String[0]), next);
     }
-    @Override public void onRequestPermissionsResult(int c, String[] p, int[] g) { Runnable r = perms.remove(c); if (r != null) r.run(); }
+    @Override public void onRequestPermissionsResult(int c, String[] p, int[] g) { Device.start(this); Job.watch(this); Runnable r = perms.remove(c); if (r != null) r.run(); }
+
+    static final String[] CAL = {android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR};
+    /** Zugriff auf die Kalender des Handys. Fragt Android nicht mehr, geht es direkt in die Einstellungen der App. */
+    void connect(Runnable then) {
+        boolean could = Build.VERSION.SDK_INT >= 23 && shouldShowRequestPermissionRationale(CAL[0]);
+        need(() -> {
+            if (Build.VERSION.SDK_INT >= 23 && !Device.has(this, CAL[0]) && !could && !shouldShowRequestPermissionRationale(CAL[0])) {
+                Ui.toast(this, "Bitte unter „Berechtigungen“ den Kalender erlauben");
+                tryStart(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName())));
+            }
+            then.run();
+        }, CAL);
+    }
 
     void forResult(Intent i, Result r) {
         results.put(++next, r);

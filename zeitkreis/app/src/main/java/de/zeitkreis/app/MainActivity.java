@@ -32,6 +32,7 @@ public class MainActivity extends Base {
         build();
         if (b == null) handle(getIntent());
         if (!S.on("welcomed", false)) startActivity(new Intent(this, WelcomeActivity.class));
+        else if (S.on("device", true) && !S.on("tmp_calAsked", false)) { S.put("tmp_calAsked", true); need(st::changed, CAL); }
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("tab", tab); b.putInt("view", view); b.putLong("day", day.toEpochDay()); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handle(i); }
@@ -447,7 +448,7 @@ public class MainActivity extends Base {
         Ui.item(c, "Kalenderansicht", "Startansicht, Wochenbeginn, Terminstil", null, () -> SettingsActivity.open(this, "view"));
         Ui.item(c, "Wohnort, Feiertage und Events", "Land, Bundesland, Orte, Umkreis", null, () -> SettingsActivity.open(this, "online"));
         Ui.item(c, "Erinnerungen", "Vorlauf, Tagesüberblick, Mitteilungen", null, () -> SettingsActivity.open(this, "remind"));
-        Ui.item(c, "Andere Kalender-Apps", "Google, Outlook, Samsung, Apple, ICS", null, () -> SettingsActivity.open(this, "compat"));
+        Ui.item(c, "Andere Kalender-Apps", "Einträge kommen automatisch", null, () -> SettingsActivity.open(this, "compat"));
         Ui.item(c, "Widgets", "Zum Startbildschirm hinzufügen", null, () -> SettingsActivity.open(this, "widgets"));
         c = Ui.card(this, l);
         Ui.item(c, "Sicherung", "Alles speichern oder wiederherstellen", null, () -> SettingsActivity.open(this, "backup"));

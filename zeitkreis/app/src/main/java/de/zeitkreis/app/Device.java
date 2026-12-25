@@ -10,7 +10,7 @@ import java.util.*;
 
 /** Kalender anderer Apps auf dem Handy: Google, Samsung, Outlook, Exchange, CalDAV ... über Androids Kalender-Schnittstelle. */
 final class Device {
-    static final class DCal { long id; String name, account; int color; boolean write, visible; }
+    static final class DCal { long id; String name, account, type; int color; boolean write, visible, synced; }
 
     static boolean has(Context c, String perm) { return c.checkPermission(perm, Process.myPid(), Process.myUid()) == PackageManager.PERMISSION_GRANTED; }
     static boolean can(Context c) { return S.on("device", true) && has(c, Manifest.permission.READ_CALENDAR); }
@@ -20,16 +20,64 @@ final class Device {
         List<DCal> l = new ArrayList<>();
         if (!can(c)) return l;
         Set<String> hidden = S.set("devHidden");
-        try (Cursor q = c.getContentResolver().query(Calendars.CONTENT_URI, new String[]{Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME, Calendars.CALENDAR_COLOR, Calendars.CALENDAR_ACCESS_LEVEL}, null, null, Calendars.ACCOUNT_NAME)) {
+        try (Cursor q = c.getContentResolver().query(Calendars.CONTENT_URI, new String[]{Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME, Calendars.CALENDAR_COLOR, Calendars.CALENDAR_ACCESS_LEVEL, Calendars.ACCOUNT_TYPE, Calendars.SYNC_EVENTS}, null, null, Calendars.ACCOUNT_NAME)) {
             while (q != null && q.moveToNext()) {
                 DCal d = new DCal();
                 d.id = q.getLong(0); d.name = q.isNull(1) ? "Kalender" : q.getString(1); d.account = q.isNull(2) ? "" : q.getString(2); d.color = q.getInt(3) | 0xFF000000;
-                d.write = q.getInt(4) >= Calendars.CAL_ACCESS_CONTRIBUTOR; d.visible = !hidden.contains("" + d.id);
+                d.write = q.getInt(4) >= Calendars.CAL_ACCESS_CONTRIBUTOR; d.visible = !hidden.contains("" + d.id); d.type = q.isNull(5) ? "" : q.getString(5); d.synced = q.getInt(6) == 1;
                 l.add(d);
             }
         } catch (RuntimeException ignored) { }
         return l;
     }
+
+    private static android.database.ContentObserver watch;
+    private static final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static long asked;
+
+    /** Solange die App offen ist: jede Änderung in einer anderen Kalender-App sofort übernehmen. */
+    static synchronized void start(Context x) {
+        Context c = x.getApplicationContext();
+        if (!can(c)) return;
+        if (watch == null) {
+            Runnable r = () -> Store.get(c).changed();
+            android.database.ContentObserver o = new android.database.ContentObserver(main) { @Override public void onChange(boolean self) { main.removeCallbacks(r); main.postDelayed(r, 700); } };
+            try { c.getContentResolver().registerContentObserver(android.provider.CalendarContract.CONTENT_URI, true, o); watch = o; } catch (RuntimeException ignored) { }
+        }
+        Net.bg.execute(() -> fetch(c, false));
+    }
+    static synchronized void stop(Context c) { if (watch != null) { c.getContentResolver().unregisterContentObserver(watch); watch = null; } }
+
+    /** Holt alle Kalender aller Konten: schaltet jeden einmalig ein und stößt den Abgleich der Konten an. */
+    static void fetch(Context c, boolean now) {
+        if (!can(c) || !S.on("devAuto", true)) return;
+        synchronized (Device.class) { long t = android.os.SystemClock.elapsedRealtime(); if (!now && asked != 0 && t - asked < 10 * 60000L) return; asked = t; }
+        Set<String> done = S.set("tmp_devOn");
+        Set<android.accounts.Account> acc = new HashSet<>();
+        for (DCal d : calendars(c)) {
+            if (d.type.isEmpty() || d.account.isEmpty() || d.type.equals(android.provider.CalendarContract.ACCOUNT_TYPE_LOCAL)) continue;
+            // Nur einmal je Kalender: Wer ihn danach wieder abwählt, behält recht.
+            if (!done.contains("" + d.id)) {
+                boolean ok = d.synced;
+                if (!ok && canWrite(c)) try { ContentValues v = new ContentValues(); v.put(Calendars.SYNC_EVENTS, 1); ok = c.getContentResolver().update(ContentUris.withAppendedId(Calendars.CONTENT_URI, d.id), v, null, null) > 0; } catch (RuntimeException ignored) { }
+                if (ok) S.toggle("tmp_devOn", "" + d.id);
+            }
+            acc.add(new android.accounts.Account(d.account, d.type));
+        }
+        android.os.Bundle b = new android.os.Bundle();
+        b.putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true);
+        if (now) b.putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true);
+        for (android.accounts.Account a : acc) try { ContentResolver.requestSync(a, android.provider.CalendarContract.AUTHORITY, b); } catch (RuntimeException ignored) { }
+    }
+
+    /** Derselbe Termin in mehreren Kalendern erscheint nur einmal. Eigene Termine und Feiertage haben Vorrang. */
+    static void unique(List<Occ> l) {
+        if (!S.on("devUnique", true)) return;
+        Set<String> k = new HashSet<>();
+        for (Occ o : l) if (o.src != Occ.DEVICE) k.add(key(o));
+        for (Iterator<Occ> i = l.iterator(); i.hasNext(); ) { Occ o = i.next(); if (o.src == Occ.DEVICE && !k.add(key(o))) i.remove(); }
+    }
+    private static String key(Occ o) { return o.title.trim().toLowerCase(Locale.ROOT) + "|" + o.start + "|" + o.end + "|" + o.allDay; }
 
     static void query(Context c, long from, long to, List<Occ> out) {
         if (!can(c)) return;

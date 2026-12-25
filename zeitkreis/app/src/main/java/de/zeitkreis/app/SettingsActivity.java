@@ -192,18 +192,53 @@ public class SettingsActivity extends Base {
     private void compat() {
         LinearLayout l = page("Andere Kalender-Apps"), c = Ui.card(this, l);
         boolean p = Device.has(this, Manifest.permission.READ_CALENDAR);
-        if (!p) Ui.item(c, "Kalender auf dem Handy verbinden", "Google, Samsung, Xiaomi, Outlook, Exchange, CalDAV", null, () -> need(() -> { st.changed(); show(); }, Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR));
+        if (!p) Ui.item(c, "Kalender auf dem Handy verbinden", "Google, Samsung, Xiaomi, Outlook, Exchange, CalDAV", null, () -> connect(() -> { st.changed(); show(); }));
         else {
-            Ui.toggle(c, "Kalender auf dem Handy zeigen", "Änderungen gelten in beiden Richtungen", S.on("device", true), on -> { S.put("device", on); st.changed(); show(); });
+            Ui.toggle(c, "Einträge anderer Apps zeigen", "Änderungen gelten in beiden Richtungen", S.on("device", true), on -> { S.put("device", on); st.changed(); show(); });
+            if (S.on("device", true)) {
+                Ui.toggle(c, "Alle Kalender automatisch holen", "Schaltet auch Kalender ein, die in Google und Co. noch abgewählt sind", S.on("devAuto", true), on -> { S.put("devAuto", on); if (on) Net.bg.execute(() -> Device.fetch(this, true)); });
+                Ui.toggle(c, "Doppelte Einträge ausblenden", "Gleicher Titel und gleiche Zeit", S.on("devUnique", true), on -> { S.put("devUnique", on); st.changed(); });
+                Ui.item(c, "Jetzt alles holen", "Gleicht alle Konten und Abos sofort ab", null, () -> { Ui.toast(this, "Einträge werden geholt ..."); Net.bg.execute(() -> { Device.fetch(this, true); Job.subs(st, true); st.changed(); }); });
+            }
+        }
+        apps(l, p);
+        if (p) {
+            Ui.header(this, l, "Kalender");
+            c = Ui.card(this, l);
             for (Device.DCal d : Device.calendars(this)) Ui.toggle(c, d.name, d.account + (d.write ? "" : " · nur lesen"), d.visible, on -> { S.toggle("devHidden", "" + d.id); st.changed(); });
             Ui.item(c, "Weiteres Konto hinzufügen", "Google, Exchange und andere", null, () -> tryStart(new Intent(Settings.ACTION_ADD_ACCOUNT)));
         }
         Ui.header(this, l, "Dateien und Links");
         c = Ui.card(this, l);
-        Ui.item(c, "Kalenderdatei importieren", "ICS aus TimeTree, Apple, Google, Outlook ...", null, () -> forResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), i -> startActivity(new Intent(this, MainActivity.class).setAction(Intent.ACTION_VIEW).setData(i.getData()).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_GRANT_READ_URI_PERMISSION))));
+        Ui.item(c, "Kalenderdatei importieren", "ICS aus Apple, Google, Outlook ...", null, () -> forResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), i -> startActivity(new Intent(this, MainActivity.class).setAction(Intent.ACTION_VIEW).setData(i.getData()).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_GRANT_READ_URI_PERMISSION))));
         Ui.item(c, "Kalender per Link abonnieren", "iCloud, Google, Vereine, Müllabfuhr ...", null, () -> Ui.ask(this, "Adresse des Kalenders", "https://... .ics", "", t -> CalActivity.subscribe(this, t, "")));
         Ui.item(c, "Alles exportieren", "Eigene Termine als ICS-Datei", null, () -> { List<Ev> a = new ArrayList<>(); for (Cal k : st.writable()) a.addAll(st.events(k.id)); tryStart(Files.shareIcs(this, "Zeitkreis", a)); });
         pick(c, "Abos aktualisieren", "subHours", 6, new String[]{"Stündlich", "Alle 6 Stunden", "Täglich"}, new int[]{1, 6, 24}, false);
+    }
+
+    /** Welche Kalender-Apps auf dem Handy sind und ob ihre Einträge ankommen. */
+    private void apps(LinearLayout l, boolean p) {
+        android.content.pm.PackageManager m = getPackageManager();
+        Map<String, String> found = new LinkedHashMap<>();
+        List<String> ids = new ArrayList<>(Arrays.asList("com.google.android.calendar", "com.samsung.android.calendar", "com.xiaomi.calendar", "com.android.calendar", "com.microsoft.office.outlook", "works.jubilee.timetree", "me.proton.android.calendar"));
+        for (android.content.pm.ResolveInfo r : m.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR), 0)) if (!ids.contains(r.activityInfo.packageName)) ids.add(r.activityInfo.packageName);
+        for (String i : ids) if (!i.equals(getPackageName())) try { found.put(i, m.getApplicationLabel(m.getApplicationInfo(i, 0)).toString()); } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        if (found.isEmpty()) return;
+        boolean outlook = false;
+        for (Device.DCal d : Device.calendars(this)) if (d.type.toLowerCase(Locale.ROOT).contains("outlook")) outlook = true;
+        Ui.header(this, l, "Kalender-Apps auf diesem Handy");
+        LinearLayout c = Ui.card(this, l);
+        for (Map.Entry<String, String> a : found.entrySet()) {
+            String i = a.getKey(), t;
+            boolean ok = p && S.on("device", true);
+            if (i.contains("timetree")) { ok = false; t = "Gibt Einträge nicht an andere Apps weiter. Dort nur einzeln kopierbar"; }
+            else if (i.contains("proton")) { ok = false; t = "Nur per Link: in Proton im Browser einen Link erstellen und unten abonnieren"; }
+            else if (i.contains("outlook")) { ok &= outlook; t = outlook ? "Einträge kommen automatisch" : "Einmal in Outlook beim Konto „Kalender synchronisieren“ einschalten"; }
+            else if (i.contains("google") || i.contains("samsung") || i.contains("xiaomi") || i.equals("com.android.calendar")) t = p ? "Einträge kommen automatisch" : "Oben verbinden, dann kommen die Einträge automatisch";
+            else { ok = false; t = "Kommt automatisch, wenn die App Androids Kalender benutzt"; }
+            Intent o = m.getLaunchIntentForPackage(i);
+            Ui.item(c, a.getValue() + (ok ? " ✓" : ""), t, null, o == null ? null : () -> tryStart(o));
+        }
     }
 
     private void widgets() {

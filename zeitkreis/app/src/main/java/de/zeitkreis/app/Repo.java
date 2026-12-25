@@ -38,6 +38,7 @@ final class Repo {
                 l.add(d.occ());
             }
         }
+        if (onlyCal == null) Device.unique(l);
         for (Occ o : l) o.days(z);
         Collections.sort(l, Occ::order);
         return l;
