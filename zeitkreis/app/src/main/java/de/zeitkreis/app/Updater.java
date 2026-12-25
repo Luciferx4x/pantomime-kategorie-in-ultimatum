@@ -62,6 +62,7 @@ final class Updater {
 
     /** Hintergrund: höchstens einmal am Tag. */
     static void daily(Context c) {
+        if (App.visible > 0) return; // nicht installieren, während jemand die App benutzt
         if (!S.on("autoUpdate", true) || source().isEmpty() || System.currentTimeMillis() - S.p.getLong("tmp_upd", 0) < 20 * 3600000L) return;
         S.p.edit().putLong("tmp_upd", System.currentTimeMillis()).apply();
         try {

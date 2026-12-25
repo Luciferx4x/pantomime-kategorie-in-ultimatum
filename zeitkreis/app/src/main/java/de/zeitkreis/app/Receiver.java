@@ -12,7 +12,9 @@ public class Receiver extends BroadcastReceiver {
             int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 @SuppressWarnings("deprecation") Intent q = i.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (q != null) try { c.startActivity(q.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException e) { Rem.notify(c, 7, Rem.CH_SHARED, "Update bereit", "App öffnen und unter „Mehr“ installieren", null, 0); }
+                // Im Hintergrund darf eine App seit Android 10 kein Fenster öffnen, darum dann eine Mitteilung.
+                if (q != null && App.visible > 0) try { c.startActivity(q.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (RuntimeException ignored) { }
+                if (q != null) Rem.notify(c, 7, Rem.CH_SHARED, "Update für Zeitkreis ist bereit", "Tippen zum Installieren. Deine Termine bleiben erhalten.", q);
             } else if (s != PackageInstaller.STATUS_SUCCESS) Toast.makeText(c, "Update nicht installiert: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), Toast.LENGTH_LONG).show();
             return;
         }

@@ -81,7 +81,9 @@ final class Rem {
     }
 
     static void notify(Context c, int id, String ch, String title, String text, Ev e, long start) {
-        Intent i = e == null || e.del ? new Intent(c, MainActivity.class) : EventActivity.intent(c, e, start);
+        notify(c, id, ch, title, text, e == null || e.del ? new Intent(c, MainActivity.class) : EventActivity.intent(c, e, start));
+    }
+    static void notify(Context c, int id, String ch, String title, String text, Intent i) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, ch) : new Notification.Builder(c).setDefaults(Notification.DEFAULT_ALL).setPriority(Notification.PRIORITY_HIGH);
         b.setSmallIcon(R.drawable.ic_calendar).setColor(S.num("accent", 0xFF5B6CFF)).setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true)

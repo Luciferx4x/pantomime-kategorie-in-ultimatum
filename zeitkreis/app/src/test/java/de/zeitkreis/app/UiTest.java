@@ -126,6 +126,19 @@ public class UiTest {
         } finally { FakeCal.twice = false; }
     }
 
+    @Test public void updateConfirmation() {
+        Intent ask = new Intent("frage.installation"), i = new Intent("install").putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION).putExtra(Intent.EXTRA_INTENT, ask);
+        NotificationManager m = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+        int old = App.visible;
+        try {
+            App.visible = 0; new Receiver().onReceive(app, i);
+            assertNull("im Hintergrund kein Fenster", shadowOf(app).getNextStartedActivity());
+            Notification n = shadowOf(m).getNotification(7); assertNotNull(n); assertEquals("frage.installation", shadowOf(n.contentIntent).getSavedIntent().getAction());
+            App.visible = 1; new Receiver().onReceive(app, i);
+            assertEquals("frage.installation", shadowOf(app).getNextStartedActivity().getAction());
+        } finally { App.visible = old; }
+    }
+
     @Test public void eventScreen() throws Exception {
         EventActivity a = open(EventActivity.class, EventActivity.intent(app, grill, grill.start));
         shot(a.root, "12-termin");
