@@ -102,49 +102,57 @@ final class Updater {
 
     private static volatile Info ready;
     private static boolean busy;
-    private static boolean due(long hours) { return S.on("autoUpdate", true) && !source().isEmpty() && System.currentTimeMillis() - S.p.getLong("tmp_upd", 0) > hours * 3600000L; }
+    private static boolean due(long minutes) { return S.on("autoUpdate", true) && !source().isEmpty() && System.currentTimeMillis() - S.p.getLong("tmp_upd", 0) > minutes * 60000L; }
     /** Merkt sich nur geglückte Prüfungen; ohne Netz geht es beim nächsten Mal weiter. */
-    private static Info look() throws Exception { Info i = check(); S.p.edit().putLong("tmp_upd", System.currentTimeMillis()).apply(); ready = i; return i; }
+    private static Info look() throws Exception { Info i = check(); S.p.edit().putLong("tmp_upd", System.currentTimeMillis()).putString("tmp_updInfo", i == null ? "" : new JSONObject().put("c", i.code).put("n", i.name).put("u", i.url).put("s", i.sha).put("t", i.notes).toString()).apply(); ready = i; return i; }
+    /** Gefundenes, noch nicht installiertes Update. Gilt auch nach einem Neustart der App. */
+    static Info known() {
+        if (ready != null) return ready;
+        try { JSONObject o = new JSONObject(S.p.getString("tmp_updInfo", "")); if (o.getInt("c") <= BuildConfig.VERSION_CODE) return null; Info i = new Info(); i.code = o.getInt("c"); i.name = o.getString("n"); i.url = o.getString("u"); i.sha = o.getString("s"); i.notes = o.optString("t"); return i; } catch (JSONException e) { return null; }
+    }
+    /** Für den Hinweis oben in der App. Läuft das Update still, stört er nicht. */
+    static Info pending(Context c) { return !S.on("autoUpdate", true) || silent(c) ? null : known(); }
     /** Je Version höchstens einmal am Tag nachfragen. */
     private static boolean ask(Info i, String key) { String k = i.code + "@" + java.time.LocalDate.now(); if (S.p.getString(key, "").equals(k)) return false; S.p.edit().putString(key, k).apply(); return true; }
 
     /** App geöffnet: nachsehen. Muss Android erst fragen, dann gleich hier, sonst still beim Verlassen. */
     static void opened(MainActivity a) {
-        if (ready == null && !due(3) || !S.on("autoUpdate", true)) return;
-        Net.bg.execute(() -> {
-            Info i = ready;
-            try { if (i == null) i = look(); } catch (Exception e) { return; }
+        if (!S.on("autoUpdate", true) || known() == null && !due(5)) return;
+        new Thread(() -> { // eigener Faden: das Laden der Events darf den Hinweis nicht aufhalten
+            Info i = known();
+            if (due(5)) try { i = look(); } catch (Exception e) { if (i == null) return; }
             Info f = i;
             if (f == null || silent(a)) return;
             a.runOnUiThread(() -> {
+                if (!a.isFinishing()) a.banner();
                 if (a.isFinishing() || App.visible == 0 || !a.hasWindowFocus() || !ask(f, "tmp_updAsk")) return;
                 String t = f.notes.isEmpty() ? "Deine Termine bleiben erhalten." : f.notes;
                 if (!allowed(a)) Ui.confirm(a, "Version " + f.name + " ist da", t + "\n\nDamit Zeitkreis sich selbst aktualisieren darf, schalte auf der nächsten Seite „Installation erlauben“ ein.", "Weiter", () -> start(a, f));
                 else Ui.confirm(a, "Version " + f.name + " ist da", t, "Installieren", () -> start(a, f));
             });
-        });
+        }).start();
     }
     /** App verlassen: jetzt stört ein stilles Update niemanden. */
     static void left(Context c) {
         if (ready == null || !S.on("autoUpdate", true) || !silent(c)) return;
         new Handler(Looper.getMainLooper()).postDelayed(() -> { Info i = ready; if (App.visible == 0 && i != null) Net.bg.execute(() -> { if (App.visible == 0) run(c, i, false); }); }, 4000);
     }
-    private static void run(Context c, Info i, boolean say) {
-        synchronized (Updater.class) { if (busy) return; busy = true; }
-        try { install(c, i, !say && silent(c)); } catch (Exception e) { if (say) new Handler(Looper.getMainLooper()).post(() -> android.widget.Toast.makeText(c, "Update nicht möglich: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show()); }
+    private static boolean run(Context c, Info i, boolean say) {
+        synchronized (Updater.class) { if (busy) return true; busy = true; }
+        try { install(c, i, !say && silent(c)); return true; } catch (Exception e) { if (say) new Handler(Looper.getMainLooper()).post(() -> android.widget.Toast.makeText(c, "Update nicht möglich: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show()); return false; }
         finally { synchronized (Updater.class) { busy = false; } }
     }
 
     /** Hintergrund, alle paar Stunden. */
     static void daily(Context c) {
         if (App.visible > 0) return; // nicht installieren, während jemand die App benutzt
-        if (ready == null && !due(6) || !S.on("autoUpdate", true)) return;
+        if (!S.on("autoUpdate", true) || known() == null && !due(60)) return;
         try {
-            Info i = ready != null ? ready : look();
+            Info i = due(60) ? look() : known();
             if (i == null) return;
             if (silent(c)) run(c, i, false);
             else if (!ask(i, "tmp_updNote")) return;
-            else if (allowed(c)) run(c, i, false);
+            else if (allowed(c)) { if (!run(c, i, false)) S.p.edit().remove("tmp_updNote").apply(); }
             else Rem.notify(c, 7, Rem.CH_SHARED, "Update " + i.name + " ist da", "Tippen und einmal „Installation erlauben“ einschalten. Danach geht es automatisch.", null, 0);
         } catch (Exception ignored) { }
     }

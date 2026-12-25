@@ -107,7 +107,14 @@ public class UiTest {
         assertNotNull(find(r, "" + LocalDate.now().getYear()));
         for (String[] v : new String[][]{{"Merkliste", "07-merkliste"}, {"Entdecken", "08-entdecken"}, {"Neues", "09-neues"}, {"Mehr", "10-mehr"}}) { click(r, v[0]); shot(r, v[1]); }
         click(r, "Entdecken"); click(r, "In meinen Kalender: Weihnachtskonzert"); assertTrue(st.events(own).stream().anyMatch(e -> e.title.equals("Weihnachtskonzert")));
-        click(a.root.getChildAt(2), "Kalender"); click(r, "Kalender ein- und ausblenden"); shot(dialog(), "11-filter"); assertNotNull(find(dialog(), "Familie"));
+        click(a.root.getChildAt(a.root.getChildCount() - 1), "Kalender"); click(r, "Kalender ein- und ausblenden"); shot(dialog(), "11-filter"); assertNotNull(find(dialog(), "Familie"));
+    }
+
+    /** Der Update-Hinweis steht über dem Kalender und verdeckt nichts. */
+    @Test public void updateBanner() throws Exception {
+        Updater.Info i = new Updater.Info(); i.code = 99; i.name = "9.9"; i.url = "https://127.0.0.1:1/x.apk"; i.sha = "00"; i.notes = "Preise bei allen Veranstaltungen, Update-Hinweis oben in der App";
+        UpdateTest.set(i);
+        try { MainActivity a = open(MainActivity.class, null); assertNotNull(find(a.root, "Version 9.9 ist da")); assertNotNull(find(a.root, "Installieren")); shot(a.root, "48-update"); } finally { UpdateTest.set(null); }
     }
 
     static long count(List<Occ> l, String t) { return l.stream().filter(o -> o.title.trim().equalsIgnoreCase(t)).count(); }

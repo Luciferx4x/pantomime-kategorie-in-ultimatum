@@ -20,7 +20,7 @@ public class MainActivity extends Base {
     private LocalDate day = LocalDate.now();
     private FrameLayout body;
     private TextView title;
-    private LinearLayout tabs;
+    private LinearLayout tabs, note;
     private int agendaDays = 45, scrollY = -1;
     private String discCity = "", scrollKey = "";
     private boolean scrolled;
@@ -112,6 +112,7 @@ public class MainActivity extends Base {
         if (tab == 2) h.addView(Ui.icon(this, R.drawable.ic_refresh, "Neu laden", fg, this::loadDiscover));
         root.addView(h, Ui.lp(this, Ui.M, Ui.dp(this, 56), 4, 0, 4, 0));
 
+        note = Ui.col(this); root.addView(note, Ui.lp(this, Ui.M, Ui.W, 0, 0, 0, 0));
         FrameLayout f = new FrameLayout(this);
         body = new Swipe(this);
         f.addView(body, new FrameLayout.LayoutParams(-1, -1));
@@ -157,8 +158,17 @@ public class MainActivity extends Base {
         body.removeAllViews();
         View v = tab == 0 ? calendar() : tab == 1 ? memos() : tab == 2 ? discover() : tab == 3 ? feed() : more();
         body.addView(v, new FrameLayout.LayoutParams(-1, -1));
+        banner();
         View s = body.findViewWithTag("scroll");
         if (s != null) { int y = Math.max(0, scrollY); s.post(() -> { s.setScrollY(y); if (s.getParent() != null) scrolled = true; }); }
+    }
+    /** Bleibt oben stehen, bis das Update installiert ist. */
+    void banner() {
+        note.removeAllViews();
+        Updater.Info i = Updater.pending(this);
+        if (i == null) return;
+        LinearLayout r = Ui.item(Ui.card(this, note), "⬆️  Version " + i.name + " ist da", i.notes.isEmpty() ? "Tippen zum Installieren" : i.notes, null, () -> Updater.start(this, i));
+        r.addView(Ui.button(this, "Installieren", true, () -> Updater.start(this, i)), Ui.lp(this, -2, -2, 8, 0, 0, 0));
     }
     private LinearLayout scroll(FrameLayout[] out) {
         ScrollView s = new ScrollView(this);
@@ -406,7 +416,7 @@ public class MainActivity extends Base {
             LocalDate d = o.d0.isBefore(LocalDate.now()) ? LocalDate.now() : o.d0;
             if (i.lasting()) { if (!tail) { tail = true; Ui.header(this, l, "Über mehrere Tage"); k = Ui.card(this, l); } }
             else if (!d.equals(last)) { last = d; Ui.header(this, l, Fmt.day(d) + " · " + Fmt.until(d)); k = Ui.card(this, l); }
-            LinearLayout it = Ui.item(k, i.title, Fmt.span(o) + (i.place.isEmpty() ? "" : " · " + i.place) + "\n" + Discover.catName(i.cat) + (i.price.isEmpty() ? "" : " · 🎟️ " + i.price) + " · " + (i.src.equals("Fußball") ? "OpenLigaDB" : i.src) + (i.lic.isEmpty() ? "" : ", " + i.lic) + (i.rep ? " · mehrere Termine" : ""), null, () -> EventActivity.open(this, o));
+            LinearLayout it = Ui.item(k, i.title, Fmt.span(o) + (i.place.isEmpty() ? "" : " · " + i.place) + "\n" + Discover.catName(i.cat) + (i.cost().isEmpty() ? "" : " · 🎟️ " + i.cost()) + " · " + (i.src.equals("Fußball") ? "OpenLigaDB" : i.src) + (i.lic.isEmpty() ? "" : ", " + i.lic) + (i.rep ? " · mehrere Termine" : ""), null, () -> EventActivity.open(this, o));
             it.addView(Ui.icon(this, R.drawable.ic_add, "In meinen Kalender: " + i.title, Ui.readable(Ui.accent(), Ui.dark(this)), () -> { Ev e = i.ev(); List<Cal> w = st.writable(); e.cal = w.get(0).id; for (Cal q : w) if (q.id.equals(S.str("lastCal", ""))) e.cal = q.id; e.rem.add(S.num("defRem", 30)); st.save(e); Ui.toast(this, "Gespeichert in „" + st.cal(e.cal).name + "“"); }));
         }
         if (cnt == 0 && hidden > 0) empty(l, "🙈", "Alles ausgeblendet", "Tippe oben auf eine Kategorie, um sie wieder anzuzeigen.");

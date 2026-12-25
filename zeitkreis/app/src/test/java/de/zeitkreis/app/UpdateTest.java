@@ -36,6 +36,15 @@ public class UpdateTest {
         S.p.edit().remove("tmp_updAsk").commit(); allow(true); Updater.opened(a); t = dialog(); assertTrue(t, t.contains("Installieren") && t.contains("Neues"));
         ShadowDialog.getLatestDialog().dismiss(); S.p.edit().remove("tmp_updAsk").commit(); S.put("autoUpdate", false); Updater.opened(a); assertEquals("ausgeschaltet", "", dialog());
     }
+    /** Auch wenn man das Fenster wegtippt oder die App neu startet, bleibt der Hinweis oben stehen, bis installiert ist. */
+    @Test public void banner() throws Exception {
+        allow(true);
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get(); assertTrue(text(a.root).contains("Version 9.9 ist da"));
+        set(null); a.refresh(); assertFalse(text(a.root).contains("ist da"));
+        S.p.edit().putString("tmp_updInfo", "{\"c\":99,\"n\":\"9.9\",\"u\":\"https://x/a.apk\",\"s\":\"00\",\"t\":\"Neues\"}").commit(); a.refresh(); assertTrue(text(a.root).contains("Version 9.9 ist da"));
+        S.put("autoUpdate", false); a.refresh(); assertFalse(text(a.root).contains("ist da")); S.put("autoUpdate", true);
+        S.p.edit().putString("tmp_updInfo", "{\"c\":" + BuildConfig.VERSION_CODE + ",\"n\":\"x\",\"u\":\"\",\"s\":\"\"}").commit(); a.refresh(); assertFalse("schon installiert", text(a.root).contains("ist da"));
+    }
     /** Fertig geladen, Finger auf Installieren: das Fenster des Handys geht auf und darf die neue APK lesen, nicht die eigene. */
     @Test public void window() throws Exception {
         java.io.File d = new java.io.File(app.getCacheDir(), "share"); d.mkdirs(); byte[] b = "neue Version".getBytes("UTF-8");

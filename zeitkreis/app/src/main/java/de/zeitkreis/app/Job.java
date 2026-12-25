@@ -27,10 +27,10 @@ public class Job extends JobService {
     @Override public boolean onStopJob(JobParameters p) { return false; }
 
     private static void work(Context c) throws InterruptedException {
+        Updater.daily(c); // zuerst: das Laden der Events kann lange dauern
         Sync.get(c).once();
         Device.fetch(c, false);
         refresh(c, false);
-        Updater.daily(c);
         Widgets.draw(c);
     }
 
@@ -40,6 +40,7 @@ public class Job extends JobService {
         subs(st, force);
         Holidays.fetch(st, java.time.LocalDate.now().getYear());
         if (force || now - S.p.getLong("tmp_disc", 0) > 12 * 3600000L || S.p.getInt("tmp_discV", 0) != BuildConfig.VERSION_CODE) { /* nach einem Update gleich neu: es kann neue Quellen geben */ S.p.edit().putLong("tmp_disc", now).putInt("tmp_discV", BuildConfig.VERSION_CODE).apply(); if (!S.cities().isEmpty()) { Discover.refresh(st); Weather.refresh(st); } }
+        else Discover.more(st);
     }
     /** Abonnierte Kalender-Links. */
     static void subs(Store st, boolean force) {

@@ -12,11 +12,15 @@ final class Discover {
         String price = "";
         /** Alle Ticketstufen, eine je Zeile. */
         String fees = "";
+        /** Der Eintritt wurde schon nachgesehen. */
+        boolean seen;
+        /** So steht es in der Liste, leer solange noch geladen wird. */
+        String cost() { return !price.isEmpty() ? price : src.equals(CLUBS) && !seen ? "" : "Preis nicht angegeben"; }
         /** Läuft an vielen Tagen: gezeigt wird nur der nächste, und nicht im Kalender. */
         boolean rep;
         long start, end;
-        JSONObject json() throws JSONException { return new JSONObject().put("i", id).put("t", title).put("p", place).put("c", city).put("u", url).put("q", src).put("k", cat).put("l", lic).put("r", rep).put("m", price).put("x", fees).put("s", start).put("e", end); }
-        static Item of(JSONObject o) { Item d = new Item(); d.id = o.optString("i"); d.title = o.optString("t"); d.place = o.optString("p"); d.city = o.optString("c"); d.url = o.optString("u"); d.src = o.optString("q"); d.start = o.optLong("s"); d.end = o.optLong("e"); d.cat = o.optString("k"); d.lic = o.optString("l"); d.rep = o.optBoolean("r"); d.price = o.optString("m"); d.fees = o.optString("x"); if (d.cat.isEmpty()) d.cat = category(d.src.equals("Fußball") ? "SPORT" : "", d.title); return d; }
+        JSONObject json() throws JSONException { return new JSONObject().put("i", id).put("t", title).put("p", place).put("c", city).put("u", url).put("q", src).put("k", cat).put("l", lic).put("r", rep).put("m", price).put("x", fees).put("z", seen).put("s", start).put("e", end); }
+        static Item of(JSONObject o) { Item d = new Item(); d.id = o.optString("i"); d.title = o.optString("t"); d.place = o.optString("p"); d.city = o.optString("c"); d.url = o.optString("u"); d.src = o.optString("q"); d.start = o.optLong("s"); d.end = o.optLong("e"); d.cat = o.optString("k"); d.lic = o.optString("l"); d.rep = o.optBoolean("r"); d.price = o.optString("m"); d.fees = o.optString("x"); d.seen = o.optBoolean("z"); if (d.cat.isEmpty()) d.cat = category(d.src.equals("Fußball") ? "SPORT" : "", d.title); return d; }
         /** Märkte und Ausstellungen über viele Tage: nur unter Entdecken, sonst wäre der Kalender voll davon. */
         boolean lasting() { return end - start > 3 * 86400000L; }
         boolean on() { return !S.set("discCatOff").contains(cat); }
@@ -63,6 +67,7 @@ final class Discover {
 
     /** Lädt für alle gemerkten Orte neu. Nur im Hintergrund aufrufen. */
     static void refresh(Store st) {
+        int my = ++turn;
         page.clear();
         Map<String, Item> all = new LinkedHashMap<>();
         StringBuilder err = new StringBuilder();
@@ -89,13 +94,13 @@ final class Discover {
         for (Item i : one.values()) { boolean twice = false; for (Item o : own) if (o != i && !i.src.equals(SITES) && o.start == i.start && venue(o).equals(venue(i))) twice = true; if (!twice) l.add(i); }
         Collections.sort(l, (a, b) -> Long.compare(a.start, b.start));
         error = err.length() == 0 ? "" : "Nicht erreichbar: " + err;
+        JSONObject got = known(st);
+        for (Item i : l) if (i.src.equals(CLUBS)) apply(i, got.optJSONObject(i.id));
         keep(st, l);
         page.clear();
         S.p.edit().putLong("tmp_disc", System.currentTimeMillis()).apply();
         // Die Liste steht schon. Preise und Ende kommen nach.
-        List<Item> q = new ArrayList<>();
-        for (Item i : l) if (i.src.equals(CLUBS)) q.add(i);
-        if (!q.isEmpty()) { details(q, st); keep(st, l); }
+        details(l, st, my);
     }
     private static void keep(Store st, List<Item> l) {
         JSONArray a = new JSONArray();
@@ -208,27 +213,74 @@ final class Discover {
         st.write("towns", known.toString());
         return calm(near);
     }
-    /** Eintritt und Ende stehen nur auf der Seite der einzelnen Veranstaltung. Jede wird einmal gelesen und gemerkt, Partys zuerst. */
-    private static void details(List<Item> l, Store st) {
-        JSONObject old, now = new JSONObject();
-        try { old = new JSONObject(st.read("details")); } catch (Exception e) { old = new JSONObject(); }
-        List<Item> q = new ArrayList<>(l);
-        Collections.sort(q, (a, b) -> a.cat.equals(b.cat) ? Long.compare(a.start, b.start) : a.cat.equals("party") ? -1 : b.cat.equals("party") ? 1 : Long.compare(a.start, b.start));
-        int asked = 0, bad = 0;
-        long day = System.currentTimeMillis() / 86400000L;
-        for (Item i : q) try {
-            JSONObject o = old.optJSONObject(i.id);
-            if ((o == null || day - o.optLong("d") > 10) && asked < 120 && bad < 3) try { asked++; o = parseDetail(Net.get(i.url), i.start).put("d", day); Thread.sleep(120); } catch (java.io.IOException e) { bad++; }
-            if (o == null) continue;
-            now.put(i.id, o); i.price = o.optString("p"); if (o.optLong("e") > i.start) i.end = o.optLong("e");
-        } catch (JSONException ignored) { } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
-        // Bei mehreren Orten bleibt auch das Gemerkte der anderen stehen, bis es vorbei ist.
-        for (Iterator<String> k = old.keys(); k.hasNext(); ) { String x = k.next(); if (!now.has(x) && Long.parseLong(x.substring(x.indexOf('/') + 1)) > System.currentTimeMillis()) try { now.put(x, old.get(x)); } catch (JSONException ignored) { } }
-        st.write("details", now.toString());
+    /** Zählt hoch, sobald neu geladen wird. Ältere Läufe hören dann auf. */
+    private static volatile int turn, loading = -1;
+    private static JSONObject known(Store st) { try { return new JSONObject(st.read("details")); } catch (Exception e) { return new JSONObject(); } }
+    private static final int DETAIL = 3; // höher, wenn parseDetail mehr versteht
+    private static boolean fresh(JSONObject o) { return o != null && o.optInt("v") == DETAIL && System.currentTimeMillis() / 86400000L - o.optLong("d") <= 10; }
+    private static void apply(Item i, JSONObject o) {
+        if (o == null) return;
+        i.seen = true; i.price = o.optString("p"); i.fees = o.optString("x"); if (o.optLong("e") > i.start) i.end = o.optLong("e");
+    }
+    /** Weiter mit den Preisen, die beim letzten Mal nicht mehr geladen wurden. */
+    static void more(Store st) { details(cached(st), st, turn); }
+    /** Eintritt und Ende stehen nur auf der Seite der einzelnen Veranstaltung. Jede wird einmal gelesen und gemerkt, das Nächste zuerst. */
+    private static void details(List<Item> l, Store st, int my) {
+        JSONObject all = known(st);
+        List<Item> q = new ArrayList<>();
+        for (Item i : l) if (i.src.equals(CLUBS) && i.end > System.currentTimeMillis() && !fresh(all.optJSONObject(i.id))) q.add(i);
+        synchronized (Discover.class) { if (q.isEmpty() || loading == my) return; loading = my; }
+        int n = 0, bad = 0;
+        try {
+            for (Item i : q) {
+                if (turn != my || bad > 3) break;
+                try {
+                    JSONObject o = parseDetail(Net.get(i.url), i.start).put("d", System.currentTimeMillis() / 86400000L).put("v", DETAIL);
+                    all.put(i.id, o); apply(i, o); n++;
+                    if (n % 12 == 0 && turn == my) { st.write("details", all.toString()); keep(st, l); } // wer die App jetzt schließt, verliert nichts
+                    Thread.sleep(100);
+                } catch (java.io.IOException e) { bad++; } catch (JSONException | RuntimeException ignored) { }
+            }
+        } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        List<String> old = new ArrayList<>();
+        for (Iterator<String> k = all.keys(); k.hasNext(); ) { String x = k.next(); if (Long.parseLong(x.substring(x.indexOf('/') + 1)) < System.currentTimeMillis() - 86400000L) old.add(x); }
+        for (String x : old) all.remove(x);
+        st.write("details", all.toString());
+        if (turn == my && n > 0) keep(st, l);
+        synchronized (Discover.class) { if (loading == my) loading = -1; }
+    }
+    private static final String AMT = "(?<![\\d.,])(\\d{1,3}(?:[.,]\\d\\d)?)(?:,-+|,–)?(?:\\s*(?:–|-|bis)\\s*(\\d{1,3}(?:[.,]\\d\\d)?)(?:,-+|,–)?)?\\s*(?:€|euro|eur)(?!\\p{L})";
+    private static final java.util.regex.Pattern F_AMT = re(AMT), F_VVK = re("(?:(?<!\\p{L})vvk|vorverkauf)[^\\d;]{0,25}" + AMT), F_FULL = re("(?:regulär|erwachsene|vollzahler|normalpreis|vollpreis)(?!\\p{L})(?! in gruppen)[^\\d;]{0,15}" + AMT), F_AK = re("(?:(?<!\\p{L})ak(?!\\p{L})|abendkasse)[^\\d;]{0,25}" + AMT),
+            F_LESS = re("ermäßig|erm\\.|kind|jugend|gruppe|schüler|studi|azubi|mindest|pass(?!t)|gebühr|lfm|mitglied|pfand|parken|garderobe|restaurant"), F_FEE = re("^\\s*(?:service|vvk|vorverkaufs)?-?\\s?gebühr|^\\s*(?:mindest|pfand)"),
+            F_FREE = re("(?:eintritt|teilnahme|veranstaltung|zutritt|besuch)[^.;!?]{0,40}?(?<!\\p{L})(?:frei|kostenlos|kostenfrei)(?!\\p{L})|(?:freier|kostenloser|kostenfreier) eintritt|^\\W*(?:kostenlos|kostenfrei|frei)(?!\\p{L})");
+    private static double num(String s) { return Double.parseDouble(s.replace(',', '.')); }
+    /** Freier Preistext eines Veranstalters: kurz in price, der ganze Text in fees. free: die Quelle sagt „Eintritt frei“. */
+    static void fee(Item d, String raw, boolean free) {
+        String t = text(raw.replaceAll("[\\r\\n]+|<br[^>]*>", " ; ")).replaceAll("(?: ?; ?)+", "; ").replaceAll("^; |; ?$", "");
+        d.fees = t.length() > 500 ? t.substring(0, 500) + " …" : t; d.price = "";
+        java.util.regex.Matcher m = F_VVK.matcher(t);
+        String vvk = m.find() ? money(num(m.group(1))) : "", ak = "";
+        int skip = -1;
+        if ((m = F_AK.matcher(t)).find()) { ak = money(num(m.group(1))); skip = m.start(1); }
+        TreeSet<Double> full = new TreeSet<>();
+        boolean range = false; int end = 0;
+        for (m = F_AMT.matcher(t); m.find(); end = m.end()) {
+            String before = t.substring(Math.max(end, m.start() - 45), m.start()), after = t.substring(m.end(), Math.min(t.length(), m.end() + 30));
+            if (m.start(1) == skip || F_LESS.matcher(before.substring(before.lastIndexOf(';') + 1)).find() || F_FEE.matcher(after).find()) continue;
+            full.add(num(m.group(1))); range |= m.group(2) != null;
+        }
+        full.remove(0.0);
+        if ((m = F_FULL.matcher(t)).find() && num(m.group(1)) > 0) { full.clear(); full.add(num(m.group(1))); range = m.group(2) != null; } // der normale Preis steht ausdrücklich da
+        for (m = F_FREE.matcher(t); !free && m.find(); ) { int a = Math.max(t.lastIndexOf(". ", m.start()), t.lastIndexOf(';', m.start())); String part = t.substring(Math.max(0, a), m.end()); free = !re("mitglied|kinder|jugend|begleit|bis \\d|\\d uhr").matcher(part).find(); }
+        String p = !vvk.isEmpty() ? "Vorverkauf " + vvk : full.isEmpty() ? "" : (full.size() > 1 || range ? "ab " : "") + money(full.first());
+        if (!ak.isEmpty() && ak.equals(vvk)) p = ak; else if (!ak.isEmpty()) p += (p.isEmpty() ? "" : ", ") + "Abendkasse " + ak;
+        d.price = free ? p.isEmpty() ? "frei" : "teils frei, sonst " + p : p;
+        if (d.fees.replaceAll("[.\\s]", "").equalsIgnoreCase(("Eintritt" + d.price).replaceAll("[.\\s]", "")) || d.fees.length() < 12) d.fees = "";
     }
     private static final java.util.regex.Pattern P_END = java.util.regex.Pattern.compile("itemprop=\"endDate\" content=\"([^\"]+)\""), P_FEE = java.util.regex.Pattern.compile(">\\s*(Vorverkauf|Abendkasse)\\s*</h4>(?:(?!</h4>).){0,600}?(\\d+(?:[.,]\\d\\d)?)\\s*EUR", 32),
             P_TEXT = re("(?:eintritt(?:spreis)?|kulturbeitrag)(?:[^\\d€.!?]|\\d{1,2}[:.]\\d\\d|\\d{1,2} uhr){0,45}?(?<!\\d)(\\d{1,3}(?:[.,]\\d\\d)?)(?:,-+|,–)?\\s*(?:€|euro|eur)"), P_FREE = re("(?<!uhr )(?<!uhr: )(?:eintritt (?:ist )?frei|freier eintritt|kostenloser eintritt)(?! bis| für| ab)");
-    /** {p: Eintritt, e: Ende} einer Veranstaltungsseite. */
+    private static final java.util.regex.Pattern P_NOTE = java.util.regex.Pattern.compile(">\\s*Eintritt(?: Hinweise)?\\s*</h4>\\s*<div[^>]*>(.*?)</div>", 34);
+    /** {p: Eintritt, x: Hinweise dazu, e: Ende} einer Veranstaltungsseite. */
     static JSONObject parseDetail(String h, long start) throws JSONException {
         JSONObject r = new JSONObject();
         java.util.regex.Matcher m = P_END.matcher(h);
@@ -237,12 +289,16 @@ final class Discover {
         for (m = P_FEE.matcher(h); m.find(); ) if (!fee.containsKey(m.group(1))) fee.put(m.group(1), money(Double.parseDouble(m.group(2).replace(',', '.'))));
         StringBuilder s = new StringBuilder();
         for (Map.Entry<String, String> e : fee.entrySet()) s.append(s.length() > 0 ? ", " : "").append(e.getKey()).append(' ').append(e.getValue());
+        if (fee.size() == 2 && new HashSet<>(fee.values()).size() == 1) s = new StringBuilder(fee.get("Vorverkauf"));
         if (s.length() == 0) {
             int cut = h.indexOf("id=\"event-teaser-"); // darunter stehen andere Veranstaltungen
             String t = text((cut > 0 ? h.substring(0, cut) : h).replaceAll("(?s)<(script|style).*?</\\1>", " "));
             if ((m = P_TEXT.matcher(t)).find()) s.append(money(Double.parseDouble(m.group(1).replace(',', '.')))); else if (P_FREE.matcher(t).find()) s.append("frei");
         }
-        return r.put("p", s.toString());
+        Item f = new Item();
+        java.util.regex.Matcher n = P_NOTE.matcher(h.substring(0, h.indexOf("id=\"event-teaser-") > 0 ? h.indexOf("id=\"event-teaser-") : h.length()));
+        if (n.find()) fee(f, n.group(1), false);
+        return r.put("p", fee.isEmpty() && !f.price.isEmpty() ? f.price : s.toString()).put("x", f.fees);
     }
     static String money(double d) { return d == 0 ? "frei" : (d == Math.rint(d) ? String.valueOf((long) d) : String.format(Locale.GERMANY, "%.2f", d)) + " €"; }
     private static final java.util.regex.Pattern STUDENT = re("studi|student|schüler|ermäßigt|azubi"), EXTRA = re("\\d ?\\+ ?\\d|gruppe|group|girls|lounge|vip|tisch|paket|bundle|kind|garderobe|parken|spende|gutschein");
@@ -404,12 +460,16 @@ final class Discover {
             if (!d.url.startsWith("http")) d.url = d.url.isEmpty() ? "" : "https://" + d.url;
             String at1 = plain(o, "name"), at2 = plain(o, "street");
             d.place = join(at1.equals(at2) ? "" : at1, join(at2, plain(o, "city")));
+            StringBuilder cost = new StringBuilder();
+            JSONArray tx = o.optJSONArray("texts");
+            for (String w : new String[]{"PRICE_INFO", "PRICE_REDUCEDINFO"}) for (int k = 0; tx != null && k < tx.length(); k++) if (tx.getJSONObject(k).optString("rel").equals(w)) { String v = tx.getJSONObject(k).isNull("value") ? "" : tx.getJSONObject(k).optString("value"); if (cost.indexOf(v) < 0) cost.append(cost.length() == 0 ? "" : w.endsWith("REDUCEDINFO") ? "\nErmäßigt: " : "\n").append(v); }
+            fee(d, cost.toString(), re("\"(eintritt frei|kostenfrei|kostenlos)").matcher(String.valueOf(o.optJSONArray("features"))).find());
             TreeMap<Long, Long> t = new TreeMap<>();
             for (int k = 0; k < iv.length(); k++) try { dates(iv.getJSONObject(k), now, to, t); } catch (RuntimeException ignored) { }
             boolean rep = t.size() > 4 || t.size() > 1 && re("ausstellung").matcher(cats).find();
             for (Map.Entry<Long, Long> e : t.entrySet()) {
                 Item x = new Item();
-                x.id = o.optString("global_id") + "/" + e.getKey(); x.title = d.title; x.cat = d.cat; x.lic = d.lic; x.url = d.url; x.place = d.place; x.start = e.getKey(); x.end = e.getValue(); x.rep = rep;
+                x.id = o.optString("global_id") + "/" + e.getKey(); x.title = d.title; x.cat = d.cat; x.lic = d.lic; x.url = d.url; x.place = d.place; x.start = e.getKey(); x.end = e.getValue(); x.rep = rep; x.price = d.price; x.fees = d.fees;
                 l.add(x);
                 if (rep) break;
             }
@@ -517,6 +577,7 @@ final class Discover {
             d.title = o.optString("title").trim(); d.cat = category("", d.title); d.url = o.optString("link").replaceFirst("^http:", "https:"); d.id = "k" + d.url + o.optString("beginndatum");
             if (d.cat.equals("sonst") || o.has("latitude") && !Double.isNaN(o.optDouble("latitude")) && km(la, lo, o.optDouble("latitude"), o.optDouble("longitude")) > r) continue;
             d.place = join(o.optString("veranstaltungsort"), join((o.optString("strasse") + " " + o.optString("hausnummer")).trim(), o.optString("ort")));
+            fee(d, o.isNull("preis") ? "" : o.optString("preis"), false);
             if (when(d, o.optString("beginndatum"), o.optString("endedatum"), o.optString("uhrzeit"))) l.add(d);
         }
         return l;

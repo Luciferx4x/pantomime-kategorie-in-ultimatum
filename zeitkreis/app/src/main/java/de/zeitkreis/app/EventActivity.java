@@ -55,7 +55,7 @@ public class EventActivity extends Base {
         if (!o.loc.isEmpty()) Ui.item(c, o.loc, "Route anzeigen", null, () -> tryStart(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(o.loc)))));
         String url = e != null ? e.url : o.src == Occ.DISCOVER ? o.info : "";
         Discover.Item fee = o.src == Occ.DISCOVER ? Discover.find(st, url, o.start) : new Discover.Item();
-        if (!fee.price.isEmpty()) Ui.item(c, "🎟️  " + fee.price, fee.fees.isEmpty() ? "Eintritt" : fee.fees, null, null);
+        if (!fee.cost().isEmpty() && !fee.title.isEmpty()) Ui.item(c, "🎟️  " + fee.cost(), fee.fees.isEmpty() ? fee.price.isEmpty() ? "Die Quelle nennt keinen. Vielleicht steht er hinter dem Link" : "Eintritt" : fee.fees.replace("; ", "\n"), null, null);
         if (!url.isEmpty()) Ui.item(c, "Link öffnen", url, null, () -> tryStart(new Intent(Intent.ACTION_VIEW, Uri.parse(url.contains("://") ? url : "https://" + url))));
         if (!o.info.isEmpty() && o.src != Occ.DISCOVER) { Ui.divider(c); TextView t = Ui.pad(Ui.tv(this, o.info, 15.5f, Ui.text(this)), 16, 12); t.setTextIsSelectable(true); t.setAutoLinkMask(android.text.util.Linkify.WEB_URLS | android.text.util.Linkify.PHONE_NUMBERS); t.setText(o.info); c.addView(t); }
         if (e != null && !e.pics.isEmpty()) c.addView(Pics.strip(this, e.pics, cal != null && cal.shared(), n -> startActivity(PicActivity.intent(this, e.pics, n)), null), Ui.lp(this, -1, -2, 16, 4, 16, 14));

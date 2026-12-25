@@ -254,4 +254,16 @@ public class CoreTest {
         for (String[] c : one) { Discover.offers(x, new JSONObject(String.format(t, "", c[0], c[1]))); assertEquals(c[2], x.price); } Discover.offers(x, null); assertEquals("", x.price);
         Discover.Item i = new Discover.Item(); i.title = "x"; i.price = "5 €"; assertEquals("5 €", Discover.Item.of(i.json()).price); assertEquals("Eintritt: 5 €", i.ev().note);
     }
+
+    /** Preistexte, wie Veranstalter sie wirklich schreiben. */
+    @Test public void fees() {
+        String[][] c = {{"Tickets: \nVVK 25 Euro\nAK 30 Euro\n\nVorverkauf im Lükaz", "Vorverkauf 25 €, Abendkasse 30 €"}, {"Tickets im Vorverkauf 24 Euro, an der Abendkasse 29 Euro.", "Vorverkauf 24 €, Abendkasse 29 €"}, {"Eintritt 10,00 € · Abendkasse 13,00 €", "10 €, Abendkasse 13 €"}, {"Eintritt 69,00–119,00 €", "ab 69 €"},
+                {"Preis: 19,50 € pro Person\nKinderticket: 9,50 € (Kinder bis 14 Jahre)", "19,50 €"}, {"Erwachsene: 8 Euro\nErmäßigt: 4 Euro*\nKinder und Jugendliche: frei", "8 €"}, {"Erwachsene: 8 Euro\nErwachsene in Gruppen ab 16 Personen: 7 Euro\nErmäßigt: 4 Euro*\nKinder und Jugendliche bis 17: frei\n\nNur Restaurantbesuch**: 1 Euro", "8 €"},
+                {"Der Eintritt in die Ständige Ausstellung ist frei. \n\nPreise für die Sonderausstellung: \nRegulär 10,00 €\nErmäßigt 7,00 €\nBis einschließlich 18 Jahre 0,00 €\n\nAm ersten Mittwoch des Monats 3 € für die Sonderausstellungen.", "teils frei, sonst 10 €"}, {"VVK 22 €, AK 22 €", "22 €"}, {"28 € zzgl. VVK Gebühr", "28 €"}, {"35,89€ inkl. Gebühren\nFreie Platzwahl", "35,89 €"}, {"56€ | 50€ | 43€ | 35€ | 23€<br /> Kinder, Azubis und Studierende 9 €", "ab 23 €"},
+                {"kostenfrei", "frei"}, {"Der Eintritt ist kostenfrei.\nEine Anmeldung ist nicht erforderlich.", "frei"}, {"Eintritt frei · Mindestverzehr 10,00 €", "frei"}, {"Der Eintritt ist frei, eine Hutspende wird erbeten.", "frei"}, {"Eintritt frei in der Dauerausstellung.\nSonderausstellungen: 10 € / erm. 5 €", "teils frei, sonst 10 €"},
+                {"zuzüglich Servicegebühr", ""}, {"Für Mitglieder ist der Eintritt frei.", ""}, {"Preise zuzüglich 2,00 € Servicegebühr", ""}, {"Kinder bis 6 Jahre nehmen kostenlos teil.", ""}, {"", ""}};
+        for (String[] x : c) { Discover.Item d = new Discover.Item(); Discover.fee(d, x[0], false); assertEquals(x[0], x[1], d.price); }
+        Discover.Item d = new Discover.Item(); Discover.fee(d, "", true); assertEquals("frei", d.price); assertEquals("Preis nicht angegeben", new Discover.Item().cost());
+        d = new Discover.Item(); d.src = Discover.CLUBS; assertEquals("noch nicht nachgesehen", "", d.cost()); d.seen = true; assertEquals("Preis nicht angegeben", d.cost());
+    }
 }
