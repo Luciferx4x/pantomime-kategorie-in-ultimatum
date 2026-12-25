@@ -471,18 +471,26 @@ public class MainActivity extends Base {
         return f[0];
     }
 
-    /** Waagerechtes Wischen blättert. */
-    private final class Swipe extends FrameLayout {
-        float x, y; boolean mine;
-        Swipe(Context c) { super(c); }
+    /** Waagerechtes Wischen blättert. Jede deutliche Bewegung bricht das Antippen ab, damit Wischen nie einen Eintrag öffnet. */
+    final class Swipe extends FrameLayout {
+        float x, y; boolean mine, moved, far; final int slop, tap;
+        Swipe(Context c) { super(c); slop = ViewConfiguration.get(c).getScaledTouchSlop(); tap = Math.min(slop, Ui.dp(c, 10)); }
         @Override public boolean onInterceptTouchEvent(MotionEvent e) {
-            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x = e.getX(); y = e.getY(); mine = false; }
-            else if (e.getActionMasked() == MotionEvent.ACTION_MOVE && tab == 0 && view != 4) { float dx = Math.abs(e.getX() - x), dy = Math.abs(e.getY() - y); if (dx > Ui.dp(getContext(), 24) && dx > dy * 1.6f) return mine = true; }
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) { x = e.getX(); y = e.getY(); mine = moved = far = false; return false; }
+            float dx = Math.abs(e.getX() - x), dy = Math.abs(e.getY() - y);
+            far |= dx > tap || dy > tap;
+            if (a == MotionEvent.ACTION_UP) { if (far) { turn(e); return true; } return false; }
+            if (a != MotionEvent.ACTION_MOVE) return false;
+            // Beim ersten Mal darf eine Liste darunter die Bewegung zum Scrollen nehmen; dann wird hier nicht mehr gefragt.
+            if (moved && (dy > slop || dx > dy * 1.6f)) return mine = true;
+            moved |= dx > slop || dy > slop;
             return false;
         }
+        private void turn(MotionEvent e) { float dx = e.getX() - x, dy = e.getY() - y; if (tab == 0 && view != 4 && Math.abs(dx) > Ui.dp(getContext(), 48) && Math.abs(dx) > Math.abs(dy) * 1.6f) post(() -> step(dx < 0 ? 1 : -1)); }
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (!mine) return super.onTouchEvent(e);
-            if (e.getActionMasked() == MotionEvent.ACTION_UP) { float dx = e.getX() - x; mine = false; if (Math.abs(dx) > Ui.dp(getContext(), 48)) step(dx < 0 ? 1 : -1); }
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) { mine = false; turn(e); }
             return true;
         }
     }

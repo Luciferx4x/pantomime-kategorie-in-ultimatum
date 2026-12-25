@@ -79,7 +79,7 @@ public class UiTest {
     int sdk() { return android.os.Build.VERSION.SDK_INT; }
 
     void shot(View v, String n) throws IOException {
-        if (sdk() < 26) return;
+        if (sdk() < 26) { v.draw(new Canvas(Bitmap.createBitmap(Math.max(1, v.getWidth()), Math.max(1, v.getHeight()), Bitmap.Config.ARGB_8888))); return; }
         Bitmap b = Bitmap.createBitmap(Math.max(1, v.getWidth()), Math.max(1, v.getHeight()), Bitmap.Config.ARGB_8888);
         v.draw(new Canvas(b));
         File d = new File("build/shots"); d.mkdirs();
@@ -281,6 +281,37 @@ public class UiTest {
             shot(f, "5" + id + "-widget");
         }
         Widgets.draw(app);
+    }
+
+    /** Wie ein Finger: Punkte paarweise in dp, vom Startpunkt aus. */
+    private Intent drag(MainActivity a, View on, float x, float y, float... to) {
+        while (shadowOf(app).getNextStartedActivity() != null) { }
+        View r = a.getWindow().getDecorView(); int[] p = new int[2]; on.getLocationInWindow(p); x += p[0]; y += p[1];
+        float d = app.getResources().getDisplayMetrics().density; long t = android.os.SystemClock.uptimeMillis();
+        r.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0)); float lx = x, ly = y;
+        for (int i = 0; i < to.length; i += 2) { lx = x + to[i] * d; ly = y + to[i + 1] * d; r.dispatchTouchEvent(MotionEvent.obtain(t, t + 10 * i + 20, MotionEvent.ACTION_MOVE, lx, ly, 0)); }
+        r.dispatchTouchEvent(MotionEvent.obtain(t, t + 200, MotionEvent.ACTION_UP, lx, ly, 0)); ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
+        return shadowOf(app).getNextStartedActivity();
+    }
+    private static <T> T first(View v, Class<T> c) { if (c.isInstance(v)) return c.cast(v); if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { T t = first(((ViewGroup) v).getChildAt(i), c); if (t != null) return t; } return null; }
+    private static LocalDate dayOf(MainActivity a) throws Exception { java.lang.reflect.Field f = MainActivity.class.getDeclaredField("day"); f.setAccessible(true); return (LocalDate) f.get(a); }
+
+    @Test public void swipeNeverOpens() throws Exception {
+        float[][] swipes = {{12, 0}, {20, 3}, {6, 6, 12, 11, 20, 18}, {0, 12}, {0, 9, 0, 14, 0, 20}, {12, 0, 18, 0, 22, 0}, {-15, 2, -20, 2}, {12, 0, 2, 0}};
+        for (int view = 0; view < 5; view++) {
+            S.put("startView", view); MainActivity a = open(MainActivity.class, null); shot(a.root, "60-wisch-" + view);
+            DayView dv = first(a.root, DayView.class); MonthView mv = first(a.root, MonthView.class); View on; float x, y;
+            if (dv != null) {
+                java.lang.reflect.Field f = DayView.class.getDeclaredField("boxes"); f.setAccessible(true); RectF q = null; Rect vis = new Rect(); dv.getLocalVisibleRect(vis);
+                for (Object o : (List<?>) f.get(dv)) { RectF b = (RectF) ((Object[]) o)[0]; if (vis.contains((int) b.centerX(), (int) b.centerY())) q = b; }
+                assertNotNull("Termin sichtbar, Ansicht " + view, q); on = dv; x = q.centerX(); y = q.centerY();
+            } else if (mv != null) { on = mv; x = mv.getWidth() / 2f; y = mv.getHeight() / 2f; }
+            else { on = find(a.root, "Training"); assertNotNull(on); x = on.getWidth() / 2f; y = on.getHeight() / 2f; }
+            LocalDate before = dayOf(a);
+            for (float[] s : swipes) { assertNull("Ansicht " + view + " " + Arrays.toString(s), drag(a, on, x, y, s)); assertEquals("Ansicht " + view + " " + Arrays.toString(s), before, dayOf(a)); if (first(a.root, ScrollView.class) != null) first(a.root, ScrollView.class).scrollTo(0, first(a.root, ScrollView.class).getScrollY()); }
+            if (mv == null) { a = open(MainActivity.class, null); a.root.measure(0, 0); shot(a.root, "60-wisch-" + view); on = dv != null ? first(a.root, DayView.class) : find(a.root, "Training"); assertNotNull("Antippen öffnet, Ansicht " + view, drag(a, on, x, y, 2, 2)); }
+            if (view != 4) { a = open(MainActivity.class, null); shot(a.root, "60-wisch-" + view); before = dayOf(a); View b = first(a.root, MainActivity.Swipe.class); drag(a, b, b.getWidth() / 2f, b.getHeight() / 2f, -15, 1, -40, 2, -90, 3); assertTrue("blättert, Ansicht " + view, dayOf(a).isAfter(before)); before = dayOf(a); shot(a.root, "60-wisch-" + view); b = first(a.root, MainActivity.Swipe.class); drag(a, b, b.getWidth() / 2f, b.getHeight() / 2f, 90, 3); assertTrue("schneller Wisch zurück", dayOf(a).isBefore(before)); }
+        }
     }
 
     @Test public void incomingIntents() throws Exception {

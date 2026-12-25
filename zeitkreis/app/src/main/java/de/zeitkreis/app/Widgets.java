@@ -86,7 +86,7 @@ public final class Widgets {
             }
             return v;
         }
-        v.setTextColor(R.id.title, fg); v.setTextViewTextSize(R.id.title, 2, 16 * ts);
+        v.setTextColor(R.id.title, fg); v.setTextViewTextSize(R.id.title, 2, (t == Week.class ? 14 : 16) * ts);
         v.setInt(R.id.add, "setColorFilter", fg); v.setOnClickPendingIntent(R.id.add, add(c));
         if (t == Agenda.class) {
             v.setTextViewText(R.id.title, Fmt.day(now)); v.setOnClickPendingIntent(R.id.title, open(c, 2, now));
@@ -100,7 +100,7 @@ public final class Widgets {
         MonthDraw d = MonthDraw.of(c, light);
         LocalDate base;
         if (t == Month.class) { YearMonth ym = YearMonth.from(now).plusMonths(off); d.month(ym); base = ym.equals(YearMonth.from(now)) ? now : ym.atDay(1); v.setTextViewText(R.id.title, Fmt.month(ym)); }
-        else { base = now.plusWeeks(off); d.first = base.with(TemporalAdjusters.previousOrSame(S.weekStart())); d.rows = 1; v.setTextViewText(R.id.title, "Woche " + d.first.plusDays(3).get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR) + ", " + Fmt.month(YearMonth.from(base))); }
+        else { base = now.plusWeeks(off); d.first = base.with(TemporalAdjusters.previousOrSame(S.weekStart())); d.rows = 1; v.setTextViewText(R.id.title, "Woche " + d.first.plusDays(3).get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR) + "\n" + Fmt.month(YearMonth.from(base))); }
         d.occ = Repo.range(c, d.first, d.first.plusDays(d.rows * 7L - 1)); d.weather = Weather.get(Store.get(c)); d.textSize = Math.round(d.textSize * ts);
         v.setOnClickPendingIntent(R.id.title, nav(c, t, id, 0));
         v.setInt(R.id.prev, "setColorFilter", fg); v.setInt(R.id.next, "setColorFilter", fg);
@@ -109,7 +109,8 @@ public final class Widgets {
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
         int wd = b == null ? 0 : b.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), hd = b == null ? 0 : b.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
         if (wd < 60) wd = 320; if (hd < 60) hd = t == Month.class ? 330 : 130;
-        float w = (wd - 12) * dm.density, hh = Math.max(40, hd - 54) * dm.density;
+        v.setViewVisibility(R.id.add, wd < 230 ? View.GONE : View.VISIBLE); // schmal: lieber zwei große Knöpfe als drei enge
+        float w = (wd - 12) * dm.density, hh = Math.max(40, hd - 66) * dm.density;
         // Android begrenzt die Bildgröße in Widgets auf etwa anderthalb Bildschirme
         float s = Math.min(1, (float) Math.sqrt(dm.widthPixels * (double) dm.heightPixels * .8 / (w * hh)));
         Bitmap img = Bitmap.createBitmap(Math.max(1, (int) (w * s)), Math.max(1, (int) (hh * s)), Bitmap.Config.ARGB_8888);
