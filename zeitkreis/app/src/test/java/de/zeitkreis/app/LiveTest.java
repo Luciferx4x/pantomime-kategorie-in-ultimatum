@@ -37,4 +37,13 @@ public class LiveTest {
         System.out.println("Release " + i.code + " " + i.name + " " + b.length + " Bytes, installiert " + BuildConfig.VERSION_CODE);
         assertTrue(i.code >= BuildConfig.VERSION_CODE);
     }
+
+    /** Ohne Konto prüfbar: falsches Passwort und abgelaufene Sitzung werden am echten Server erkannt. */
+    @Test public void timetree() throws Exception {
+        android.app.Application app = RuntimeEnvironment.getApplication();
+        try { TimeTree.login(app, "niemand@example.invalid", "falsch-12345"); fail(); } catch (java.io.IOException e) { assertEquals("E-Mail oder Passwort stimmt nicht", e.getMessage()); }
+        app.getSharedPreferences("geraet", 0).edit().putString("timetree", "00000000000000000000000000000000").commit();
+        try { TimeTree.discover(app, st); fail(); } catch (TimeTree.LoggedOut ok) { }
+        assertFalse(TimeTree.on(app));
+    }
 }

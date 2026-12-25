@@ -70,7 +70,7 @@ public class CalActivity extends Base {
             hint(l);
         }
         k = Ui.card(this, l);
-        if (c.sub()) Ui.item(k, "Jetzt aktualisieren", c.url, null, () -> Net.bg.execute(() -> { try { Ui.toast(this, Job.fetch(st, c) + " Termine geladen"); } catch (Exception e) { Ui.toast(this, "Nicht möglich: " + e.getMessage()); } }));
+        if (c.sub()) Ui.item(k, "Jetzt aktualisieren", TimeTree.is(c) ? "Aus TimeTree, nur lesen" : c.url, null, () -> Net.bg.execute(() -> { try { Ui.toast(this, Job.fetch(st, c) + " Termine geladen"); } catch (Exception e) { Ui.toast(this, "Nicht möglich: " + e.getMessage()); } }));
         else if (!c.shared()) Ui.item(k, "Mit anderen teilen", "Macht daraus einen gemeinsamen Kalender", null, () -> Ui.confirm(this, "Kalender teilen?", "Alle Termine in „" + c.name + "“ werden für die sichtbar, die du einlädst.", "Teilen", () -> { c.key = Sync.newKey(); st.putCal(c, true); Sync.get(this).start(); show(); invite(); }));
         Ui.item(k, "Als Datei exportieren", "ICS, passt zu jeder Kalender-App", null, () -> tryStart(Files.shareIcs(this, c.name, st.events(c.id))));
         Ui.item(k, c.shared() ? "Kalender verlassen" : c.sub() ? "Abo beenden" : "Kalender löschen", null, null, () -> Ui.confirm(this, c.shared() ? "Verlassen?" : "Löschen?", c.shared() ? "Der Kalender verschwindet von diesem Handy. Die anderen behalten ihn." : c.sub() ? "Der Kalender verschwindet von diesem Handy." : "Alle Termine in „" + c.name + "“ werden gelöscht.", c.shared() ? "Verlassen" : "Löschen", () -> { String id = c.id; name = null; st.listen(this, false); st.removeCal(id); finish(); }));

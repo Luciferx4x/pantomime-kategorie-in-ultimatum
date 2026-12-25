@@ -43,12 +43,20 @@ public class Job extends JobService {
     }
     /** Abonnierte Kalender-Links. */
     static void subs(Store st, boolean force) {
-        for (Cal x : st.cals()) if (x.sub() && (force || System.currentTimeMillis() - x.fetched > S.num("subHours", 6) * 3600000L)) try { fetch(st, x); } catch (Exception ignored) { }
+        if (TimeTree.on(st.ctx)) {
+            long now = System.currentTimeMillis();
+            if (force || now - S.p.getLong("tmp_ttList", 0) > S.num("subHours", 6) * 3600000L) try { TimeTree.discover(st.ctx, st); S.p.edit().putLong("tmp_ttList", now).apply(); } catch (Exception ignored) { }
+        }
+        for (Cal x : st.cals()) if (x.sub() && (!TimeTree.is(x) || TimeTree.on(st.ctx)) && (force || System.currentTimeMillis() - x.fetched > S.num("subHours", 6) * 3600000L)) try { fetch(st, x); } catch (Exception ignored) { }
     }
     static int fetch(Store st, Cal x) throws Exception {
+        if (TimeTree.is(x)) return store(st, x, TimeTree.events(st.ctx, x));
         String t = Net.get(x.url.trim().replaceFirst("(?i)^webcals?://", "https://"));
         if (!t.contains("BEGIN:VCALENDAR")) throw new java.io.IOException("Unter dieser Adresse liegt kein Kalender");
-        List<Ev> l = Ics.parse(t);
+        return store(st, x, Ics.parse(t));
+    }
+    private static int store(Store st, Cal x, List<Ev> l) {
+        if (st.cal(x.id) == null) return 0; // inzwischen gelöscht
         x.fetched = System.currentTimeMillis();
         st.putCal(x, false);
         st.importAll(x.id, l, true);

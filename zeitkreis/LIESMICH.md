@@ -16,7 +16,7 @@ Die App liest `version.json` aus dem Zweig `updates` (Adresse: `updateUrl` in `g
 Optional: `-PtmKey=...` baut einen Ticketmaster-Schlüssel für alle ein (er lässt sich aus der APK auslesen).
 
 ## Aufbau
-`Recur` Serien, `Ics` Kalenderdateien, `Store` Speicher, `Sync` Abgleich, `Device` Kalender anderer Apps, `Holidays`, `Discover` Events, `Rem` Erinnerungen, `Widgets`, `Updater`, `Quick` Schnelleingabe.
+`Recur` Serien, `Ics` Kalenderdateien, `Store` Speicher, `Sync` Abgleich, `Device` Kalender anderer Apps, `TimeTree` inoffizieller Lesezugriff auf TimeTree (Ablauf nach [TimeTree Exporter](https://github.com/eoleedi/TimeTree-Exporter), MIT), `Holidays`, `Discover` Events, `Rem` Erinnerungen, `Widgets`, `Updater`, `Quick` Schnelleingabe.
 
 ## Tests
 `gradle :app:testDebugUnitTest` (Robolectric, `-Probo=` zeigt auf die android-all-Dateien). `ZK_MQTT=1` prüft den Abgleich gegen lokale MQTT-Vermittler auf den Ports 18831 und 18832, `ZK_LIVE=1` die Online-Dienste.

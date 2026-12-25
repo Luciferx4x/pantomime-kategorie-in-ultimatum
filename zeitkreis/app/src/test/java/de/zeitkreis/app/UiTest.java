@@ -126,6 +126,14 @@ public class UiTest {
         } finally { FakeCal.twice = false; }
     }
 
+    @Test public void timeTreeLogin() throws Exception {
+        SettingsActivity a = open(SettingsActivity.class, new Intent().putExtra("s", "compat"));
+        click(a.root, "Mit TimeTree anmelden"); shot(dialog(), "40-timetree"); assertNotNull(find(dialog(), "wird nicht gespeichert"));
+        app.getSharedPreferences("geraet", 0).edit().putString("timetree", "x").commit(); Cal c = new Cal(); c.url = "timetree:1"; c.name = "Familie"; c.fetched = System.currentTimeMillis(); st.putCal(c, false);
+        shot(open(SettingsActivity.class, new Intent().putExtra("s", "compat")).root, "41-timetree-an");
+        app.getSharedPreferences("geraet", 0).edit().remove("timetree").commit();
+    }
+
     @Test public void updateConfirmation() {
         Intent ask = new Intent("frage.installation"), i = new Intent("install").putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION).putExtra(Intent.EXTRA_INTENT, ask);
         NotificationManager m = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
