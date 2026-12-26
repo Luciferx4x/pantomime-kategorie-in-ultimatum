@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' version '8.7.3' }
+// Derselbe Schlüssel wie Kalenda, liegt nur auf dem Rechner und nie im Repo
+def ks = new Properties(); def kf = rootProject.file('../zeitkreis/keystore.properties'); if (kf.exists()) kf.withInputStream { ks.load(it) }
+android {
+    namespace 'de.tvhelfer.app'
+    compileSdk 35
+    defaultConfig { applicationId 'de.tvhelfer.app'; minSdk 26; targetSdk 35; versionCode 1; versionName '1.0' }
+    signingConfigs { if (kf.exists()) release { storeFile new File(kf.parentFile, ks.storeFile); storePassword ks.storePassword; keyAlias ks.keyAlias; keyPassword ks.keyPassword } }
+    buildTypes { release { minifyEnabled false; if (kf.exists()) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility 17; targetCompatibility 17; encoding 'UTF-8' }
+    lint { abortOnError true; disable 'HardcodedText', 'SetTextI18n', 'GradleDependency', 'OldTargetApi' }
+    testOptions { unitTests { includeAndroidResources = true; all { jvmArgs '--add-opens=java.base/java.net=ALL-UNNAMED'; systemProperty 'robolectric.offline', 'true'; systemProperty 'robolectric.dependency.dir', '/opt/robo' } } }
+}
+dependencies { testImplementation 'junit:junit:4.13.2'; testImplementation 'org.robolectric:robolectric:4.14.1' }
