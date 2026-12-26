@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 if [ -x ./gradlew ]; then ./gradlew :app:assembleRelease "$@"; else gradle :app:assembleRelease "$@"; fi
 CODE=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' app/build.gradle); NAME=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle)
 rm -rf veroeffentlichen; mkdir -p veroeffentlichen
-APK="Zeitkreis-$NAME.apk"
+APK="Kalenda-$NAME.apk"
 cp app/build/outputs/apk/release/app-release.apk "veroeffentlichen/$APK"
 SHA=$(sha256sum "veroeffentlichen/$APK" | cut -d' ' -f1)
 printf '{"versionCode":%s,"versionName":"%s","url":"%s","sha256":"%s","notes":"%s"}\n' "$CODE" "$NAME" "$APK" "$SHA" "${NOTES:-}" > veroeffentlichen/version.json

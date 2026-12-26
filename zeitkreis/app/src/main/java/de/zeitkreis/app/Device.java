@@ -117,7 +117,12 @@ final class Device {
         v.put(Events.CALENDAR_ID, cal); v.put(Events.TITLE, e.title); v.put(Events.EVENT_LOCATION, e.loc); v.put(Events.DESCRIPTION, e.url.isEmpty() ? e.note : (e.note + "\n" + e.url).trim());
         v.put(Events.DTSTART, e.start); v.put(Events.ALL_DAY, e.allDay ? 1 : 0); v.put(Events.EVENT_TIMEZONE, e.allDay ? "UTC" : e.tz); v.put(Events.HAS_ALARM, e.rem.isEmpty() ? 0 : 1);
         if (e.rrule.isEmpty()) v.put(Events.DTEND, e.end);
-        else { v.put(Events.RRULE, e.rrule); v.put(Events.DURATION, e.allDay ? "P" + Math.max(1, (e.end - e.start) / 86400000L) + "D" : "P" + (e.end - e.start) / 1000 + "S"); }
+        else {
+            StringBuilder x = new StringBuilder();
+            java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ofPattern(e.allDay ? "yyyyMMdd" : "yyyyMMdd'T'HHmmss'Z'").withZone(java.time.ZoneOffset.UTC);
+            for (long t : e.ex) x.append(x.length() == 0 ? "" : ",").append(f.format(java.time.Instant.ofEpochMilli(t)));
+            if (x.length() > 0) v.put(Events.EXDATE, x.toString());
+            v.put(Events.RRULE, e.rrule); v.put(Events.DURATION, e.allDay ? "P" + Math.max(1, (e.end - e.start) / 86400000L) + "D" : "P" + (e.end - e.start) / 1000 + "S"); }
         return v;
     }
     static void delete(Context c, long id) { c.getContentResolver().delete(ContentUris.withAppendedId(Events.CONTENT_URI, id), null, null); }

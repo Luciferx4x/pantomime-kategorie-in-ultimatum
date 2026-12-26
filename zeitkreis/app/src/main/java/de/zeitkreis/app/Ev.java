@@ -24,6 +24,8 @@ final class Ev {
     /** TimeTree: Kennung dort, und ob die Änderung noch gesendet werden muss. */
     String ref = "";
     boolean push;
+    /** Derselbe Eintrag in mehreren Kalendern: alle Kopien tragen dieselbe Gruppe, siehe Copies. */
+    String grp = "";
     /** Mitglied -> "ja|vielleicht|nein" + Tab + Name + Tab + Zeit */
     final TreeMap<String, String> going = new TreeMap<>();
 
@@ -50,6 +52,7 @@ final class Ev {
             if (!rem.isEmpty()) o.put("rm", new JSONArray(rem));
             if (picsSet || !pics.isEmpty()) o.put("pi", new JSONArray(pics));
             if (!ref.isEmpty()) o.put("rf", ref);
+            if (!grp.isEmpty()) o.put("gr", grp);
             if (push) o.put("pu", 1);
             if (orig.equals("-")) o.put("o", "-"); else if (!orig.isEmpty()) o.put("o", new JSONObject(orig));
             if (!going.isEmpty()) o.put("g", new JSONObject(going));
@@ -73,7 +76,7 @@ final class Ev {
         if (a != null) for (int i = 0; i < a.length(); i++) e.ex.add(a.optLong(i));
         a = o.optJSONArray("rm");
         if (a != null) for (int i = 0; i < a.length(); i++) e.rem.add(a.optInt(i));
-        e.ref = o.optString("rf"); e.push = o.optInt("pu") == 1;
+        e.ref = o.optString("rf"); e.grp = o.optString("gr"); e.push = o.optInt("pu") == 1;
         if (o.has("o")) e.orig = String.valueOf(o.opt("o"));
         a = o.optJSONArray("pi");
         e.picsSet = a != null;
@@ -113,6 +116,23 @@ final class Ev {
     /** Eigene Erinnerung in einem Kalender, dessen Erinnerungen sonst aus sind. */
     boolean ownRem() { try { return !orig.isEmpty() && (orig.equals("-") || !same(json(), new JSONObject(orig), "rm")); } catch (JSONException e) { return false; } }
 
+    /** Inhalt einer anderen Kopie übernehmen. all = false: nur, was jeder Kalender kennt. Kommentare und Zusagen gehören zum einzelnen Kalender. */
+    void take(Ev s, boolean all) {
+        title = s.title; loc = s.loc; note = s.note; url = s.url; rrule = s.rrule; tz = s.tz; allDay = s.allDay; start = s.start; end = s.end;
+        TreeSet<Long> x = new TreeSet<>(s.ex); ex.clear(); ex.addAll(x);
+        if (!all) return;
+        pin = s.pin; memo = s.memo; done = s.done; color = s.color; picsSet = true;
+        List<Integer> r = new ArrayList<>(s.rem); rem.clear(); rem.addAll(r);
+        List<String> p = new ArrayList<>(s.pics); pics.clear(); pics.addAll(p);
+    }
+    /** Der Inhalt als Text, zum Vergleich zweier Kopien. */
+    String body(boolean all) {
+        JSONObject o = json();
+        StringBuilder s = new StringBuilder(allDay ? "" : tz);
+        for (String k : (all ? "t s e l n w r a ex p m x c rm" : "t s e l n w r a ex").split(" ")) s.append(k).append('=').append(o.opt(k)).append(';');
+        return s.append(all ? pics : "").toString();
+    }
+
     Ev copy() { return of(json(), cal); }
 
     private static long goingAt(String s) {
@@ -124,6 +144,7 @@ final class Ev {
         boolean first = a.upd != b.upd ? a.upd > b.upd : core(a).compareTo(core(b)) >= 0;
         Ev w = (first ? a : b).copy(), l = first ? b : a;
         if (!w.picsSet && l.picsSet && !w.del) { w.picsSet = true; w.pics.addAll(l.pics); } // ältere Version hat geändert: Bilder behalten
+        if (w.grp.isEmpty() && !w.del || a.upd == b.upd && l.grp.compareTo(w.grp) > 0) w.grp = l.grp; // ältere Versionen kennen die Gruppe nicht
         Set<String> have = new HashSet<>();
         for (Note n : w.comments) have.add(n.id);
         for (Note n : l.comments) if (have.add(n.id)) w.comments.add(n);

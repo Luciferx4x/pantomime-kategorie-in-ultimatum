@@ -17,7 +17,7 @@ public class WelcomeActivity extends Base {
         LinearLayout l = Ui.col(this);
         sc.addView(l); root.addView(sc, Ui.lp(-1, 0, 1));
         ImageView im = new ImageView(this); im.setImageResource(R.drawable.logo); l.addView(im, Ui.lp(this, -1, Ui.dp(this, 92), 0, 28, 0, 8));
-        TextView t = Ui.bold(Ui.tv(this, "Willkommen bei Zeitkreis", 26, Ui.onBg(this))); t.setGravity(Gravity.CENTER); l.addView(t);
+        TextView t = Ui.bold(Ui.tv(this, "Willkommen bei Kalenda", 26, Ui.onBg(this))); t.setGravity(Gravity.CENTER); l.addView(t);
         t = Ui.tv(this, "Ein Kalender für dich und deine Leute.", 16, Ui.onBg(this)); t.setGravity(Gravity.CENTER); t.setAlpha(.8f); l.addView(t, Ui.lp(this, -1, -2, 20, 4, 20, 14));
         LinearLayout c = Ui.card(this, l);
         c.addView(Ui.tv(this, "Dein Name (sehen nur Mitglieder deiner Kalender)", 13.5f, Ui.sub(this)), Ui.lp(this, -1, -2, 16, 14, 16, 6));

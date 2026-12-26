@@ -87,7 +87,7 @@ final class TimeTree {
             for (int i = 0; i < a.length(); i++) {
                 JSONObject x = a.getJSONObject(i);
                 Ev e = null;
-                try { e = event(x, colors); } catch (RuntimeException | JSONException bad) { android.util.Log.w("Zeitkreis", "TimeTree-Termin nicht lesbar"); }
+                try { e = event(x, colors); } catch (RuntimeException | JSONException bad) { android.util.Log.w("Kalenda", "TimeTree-Termin nicht lesbar"); }
                 if (e != null) out.put(x.optString("uuid"), e); else out.remove(x.optString("uuid"));
             }
             String next = o.optString("since");
@@ -184,7 +184,7 @@ final class TimeTree {
             try { send(c, st, k, e); }
             catch (Rejected x) {
                 st.setPush(e, false);
-                String t = "TimeTree hat die Änderung an „" + (e.del ? "einem gelöschten Termin" : e.title) + "“ nicht angenommen. Sie gilt nur in Zeitkreis.";
+                String t = "TimeTree hat die Änderung an „" + (e.del ? "einem gelöschten Termin" : e.title) + "“ nicht angenommen. Sie gilt nur in Kalenda.";
                 last = t + " (" + x.getMessage() + ")";
                 if (App.visible > 0) toast(c, t); else Rem.notify(c, 9, Rem.CH_SHARED, "Nicht in TimeTree übernommen", t, null, 0);
             } catch (IOException | JSONException x) {
@@ -269,7 +269,7 @@ final class TimeTree {
             HttpURLConnection c = (HttpURLConnection) u.openConnection();
             try {
                 c.setConnectTimeout(12000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(false);
-                c.setRequestProperty("Cookie", "_session_id=" + cookie); c.setRequestProperty("User-Agent", "Zeitkreis-Android/" + BuildConfig.VERSION_NAME);
+                c.setRequestProperty("Cookie", "_session_id=" + cookie); c.setRequestProperty("User-Agent", "Kalenda-Android/" + BuildConfig.VERSION_NAME);
                 int s = c.getResponseCode();
                 cookie = keep(x, c, cookie, false);
                 if (s >= 300 && s < 400 && c.getHeaderField("Location") != null) {
@@ -315,7 +315,7 @@ final class TimeTree {
             HttpURLConnection c = (HttpURLConnection) new java.net.URL(base + path).openConnection();
             try {
                 c.setRequestMethod(method); c.setConnectTimeout(12000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(false);
-                c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("X-Timetreea", "web/2.1.0/en"); c.setRequestProperty("User-Agent", "Zeitkreis-Android/" + BuildConfig.VERSION_NAME);
+                c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("X-Timetreea", "web/2.1.0/en"); c.setRequestProperty("User-Agent", "Kalenda-Android/" + BuildConfig.VERSION_NAME);
                 if (!login) c.setRequestProperty("Cookie", "_session_id=" + cookie);
                 if (write) c.setRequestProperty("X-CSRF-Token", key);
                 if (body != null) { byte[] b = body.getBytes(StandardCharsets.UTF_8); c.setDoOutput(true); c.setFixedLengthStreamingMode(b.length); try (OutputStream o = c.getOutputStream()) { o.write(b); } } // feste Länge: Android wiederholt dann nichts heimlich

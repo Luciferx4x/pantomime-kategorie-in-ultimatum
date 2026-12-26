@@ -91,8 +91,8 @@ public class CalActivity extends Base {
         Ui.Sheet s = Ui.sheet(this, "Einladen zu „" + c.name + "“");
         TextView t = Ui.bold(Ui.tv(this, code.substring(0, 19) + "\n" + code.substring(20), 19, Ui.text(this))); t.setTypeface(android.graphics.Typeface.MONOSPACE); t.setGravity(android.view.Gravity.CENTER); t.setTextIsSelectable(true);
         s.box.addView(t, Ui.lp(this, -1, -2, 16, 6, 16, 12));
-        s.box.addView(Ui.button(this, "Einladung verschicken", true, () -> tryStart(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Komm in unseren Kalender „" + c.name + "“ " + c.emoji + "\n\nIn der App Zeitkreis: Mehr > Kalender und Mitglieder > Mit Code beitreten\n\n" + code), "Einladen"))), Ui.lp(this, -1, -2, 16, 0, 16, 8));
-        s.box.addView(Ui.button(this, "Code kopieren", false, () -> { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Zeitkreis", code)); Ui.toast(this, "Kopiert"); }), Ui.lp(this, -1, -2, 16, 0, 16, 8));
+        s.box.addView(Ui.button(this, "Einladung verschicken", true, () -> tryStart(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Komm in unseren Kalender „" + c.name + "“ " + c.emoji + "\n\nIn der App Kalenda: Mehr > Kalender und Mitglieder > Mit Code beitreten\n\n" + code), "Einladen"))), Ui.lp(this, -1, -2, 16, 0, 16, 8));
+        s.box.addView(Ui.button(this, "Code kopieren", false, () -> { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Kalenda", code)); Ui.toast(this, "Kopiert"); }), Ui.lp(this, -1, -2, 16, 0, 16, 8));
         s.box.addView(Ui.button(this, "App mitschicken", false, () -> tryStart(Files.shareApp(this))), Ui.lp(this, -1, -2, 16, 0, 16, 4));
     }
 }

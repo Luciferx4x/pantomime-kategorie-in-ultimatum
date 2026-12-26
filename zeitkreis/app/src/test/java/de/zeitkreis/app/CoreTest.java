@@ -139,8 +139,8 @@ public class CoreTest {
 
     @Test public void updaterParsing() throws Exception {
         assertEquals("https://github.com/a/b/releases/latest/download/version.json", Updater.resolve("a/b")); assertEquals("https://github.com/a/b/releases/latest/download/version.json", Updater.resolve("https://github.com/a/b/")); assertEquals("https://x.de/v.json", Updater.resolve("https://x.de/v.json"));
-        Updater.Info i = Updater.parse("{\"versionCode\":2,\"versionName\":\"1.1\",\"url\":\"Zeitkreis.apk\",\"sha256\":\"AB\"}", "https://x.de/z/version.json");
-        assertEquals("https://x.de/z/Zeitkreis.apk", i.url); assertEquals("ab", i.sha);
+        Updater.Info i = Updater.parse("{\"versionCode\":2,\"versionName\":\"1.1\",\"url\":\"Kalenda.apk\",\"sha256\":\"AB\"}", "https://x.de/z/version.json");
+        assertEquals("https://x.de/z/Kalenda.apk", i.url); assertEquals("ab", i.sha);
         try { Updater.parse("{\"versionCode\":2,\"url\":\"http://x.de/a.apk\",\"sha256\":\"AB\"}", "https://x.de/"); fail(); } catch (java.io.IOException ok) { }
     }
 

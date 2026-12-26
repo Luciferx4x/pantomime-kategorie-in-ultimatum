@@ -11,7 +11,7 @@ import javax.net.ssl.*;
 /** Android bis 7.0 kennt das Stammzertifikat von Let's Encrypt nicht. Es wird zusätzlich zu denen des Systems anerkannt. */
 final class Tls {
     private static SSLSocketFactory f;
-    static void init(Context c) { if (Build.VERSION.SDK_INT < 25) try { f = build(c); HttpsURLConnection.setDefaultSSLSocketFactory(f); } catch (Exception e) { android.util.Log.w("Zeitkreis", "TLS", e); } }
+    static void init(Context c) { if (Build.VERSION.SDK_INT < 25) try { f = build(c); HttpsURLConnection.setDefaultSSLSocketFactory(f); } catch (Exception e) { android.util.Log.w("Kalenda", "TLS", e); } }
     /** null = die Einstellung des Systems benutzen. */
     static SSLSocketFactory factory() { return f; }
 

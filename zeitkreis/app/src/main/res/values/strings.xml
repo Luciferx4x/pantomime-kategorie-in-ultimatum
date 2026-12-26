@@ -1,5 +1,5 @@
 <resources>
-  <string name="app_name">Zeitkreis</string>
-  <string name="w_month">Zeitkreis Monat</string><string name="w_week">Zeitkreis Woche</string><string name="w_agenda">Zeitkreis Agenda</string><string name="w_next">Zeitkreis Nächster Termin</string>
+  <string name="app_name">Kalenda</string>
+  <string name="w_month">Kalenda Monat</string><string name="w_week">Kalenda Woche</string><string name="w_agenda">Kalenda Agenda</string><string name="w_next">Kalenda Nächster Termin</string>
   <string name="w_month_d">Ganzer Monat mit allen Terminen</string><string name="w_week_d">Sieben Tage nebeneinander</string><string name="w_agenda_d">Liste der nächsten Tage</string><string name="w_next_d">Nächster Termin oder Countdown</string>
 </resources>

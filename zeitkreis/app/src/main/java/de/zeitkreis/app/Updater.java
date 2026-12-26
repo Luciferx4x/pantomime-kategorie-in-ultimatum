@@ -93,7 +93,7 @@ final class Updater {
     static void askPermission(Activity a) { if (Build.VERSION.SDK_INT >= 26) a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName()))); }
 
     static boolean xiaomi() { return (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(java.util.Locale.ROOT).matches(".*(xiaomi|redmi|poco|blackshark).*"); }
-    /** Ab Android 12 geht es ohne Nachfrage, wenn Zeitkreis sich schon einmal selbst installiert hat. */
+    /** Ab Android 12 geht es ohne Nachfrage, wenn Kalenda sich schon einmal selbst installiert hat. */
     static boolean silent(Context c) {
         if (Build.VERSION.SDK_INT < 31 || xiaomi() || !allowed(c) || S.on("tmp_updLoud", false)) return false;
         try { return c.getPackageName().equals(c.getPackageManager().getInstallSourceInfo(c.getPackageName()).getInstallingPackageName()); } catch (android.content.pm.PackageManager.NameNotFoundException e) { return false; }
@@ -127,7 +127,7 @@ final class Updater {
                 if (!a.isFinishing()) a.banner();
                 if (a.isFinishing() || App.visible == 0 || !a.hasWindowFocus() || !ask(f, "tmp_updAsk")) return;
                 String t = f.notes.isEmpty() ? "Deine Termine bleiben erhalten." : f.notes;
-                if (!allowed(a)) Ui.confirm(a, "Version " + f.name + " ist da", t + "\n\nDamit Zeitkreis sich selbst aktualisieren darf, schalte auf der nächsten Seite „Installation erlauben“ ein.", "Weiter", () -> start(a, f));
+                if (!allowed(a)) Ui.confirm(a, "Version " + f.name + " ist da", t + "\n\nDamit Kalenda sich selbst aktualisieren darf, schalte auf der nächsten Seite „Installation erlauben“ ein.", "Weiter", () -> start(a, f));
                 else Ui.confirm(a, "Version " + f.name + " ist da", t, "Installieren", () -> start(a, f));
             });
         }).start();

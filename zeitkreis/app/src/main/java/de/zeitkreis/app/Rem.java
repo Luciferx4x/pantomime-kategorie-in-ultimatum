@@ -20,6 +20,7 @@ final class Rem {
 
     static List<Hit> hits(Store st, long from, long to) {
         List<Hit> l = new ArrayList<>();
+        Set<String> once = new HashSet<>(); // Eintrag in mehreren Kalendern: nur einmal erinnern
         for (Cal c : st.cals()) for (Ev e : st.events(c.id)) {
             if (e.del || e.memo || c.sub() && !c.notify && !e.ownRem()) continue;
             for (int m : e.rem) {
@@ -28,7 +29,7 @@ final class Rem {
                 Ev q = e.copy(); q.end = q.start;
                 for (long t : Recur.starts(q, from + lead - 7200000, to + lead + 7200000)) {
                     long at = t - m * 60000L + (e.allDay ? allDayShift(t) : 0);
-                    if (at >= from && at < to) { Hit h = new Hit(); h.at = at; h.start = t; h.ev = e; h.min = m; l.add(h); }
+                    if (at >= from && at < to && (e.grp.isEmpty() || once.add(e.grp + "/" + t + "/" + m))) { Hit h = new Hit(); h.at = at; h.start = t; h.ev = e; h.min = m; l.add(h); }
                 }
             }
         }

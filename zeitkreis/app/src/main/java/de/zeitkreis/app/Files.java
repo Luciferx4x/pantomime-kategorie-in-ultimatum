@@ -31,10 +31,10 @@ public class Files extends ContentProvider {
     /** Leere Datei, in die nur die Kamera-App schreiben darf. */
     static Uri camera(Context c) { cameraFile(c).getParentFile().mkdirs(); cameraFile(c).delete(); return uri(c, "kamera.jpg"); }
     static File cameraFile(Context c) { return new File(new File(c.getCacheDir(), "share"), "kamera.jpg"); }
-    static Intent shareBackup(Context c, String s) throws IOException { return share(c, put(c, "Zeitkreis-Sicherung-" + java.time.LocalDate.now() + ".json", s.getBytes(StandardCharsets.UTF_8)), "application/json", "Sicherung speichern oder senden"); }
+    static Intent shareBackup(Context c, String s) throws IOException { return share(c, put(c, "Kalenda-Sicherung-" + java.time.LocalDate.now() + ".json", s.getBytes(StandardCharsets.UTF_8)), "application/json", "Sicherung speichern oder senden"); }
     static final String UPDATE = "update.apk";
     static Uri update(Context c) { return uri(c, UPDATE); }
-    static Intent shareApp(Context c) { return share(c, uri(c, "Zeitkreis-" + BuildConfig.VERSION_NAME + ".apk"), "application/vnd.android.package-archive", "Zeitkreis weitergeben"); }
+    static Intent shareApp(Context c) { return share(c, uri(c, "Kalenda-" + BuildConfig.VERSION_NAME + ".apk"), "application/vnd.android.package-archive", "Kalenda weitergeben"); }
 
     private File file(Uri u) throws FileNotFoundException {
         String n = u.getLastPathSegment();

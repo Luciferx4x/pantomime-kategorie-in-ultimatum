@@ -14,6 +14,9 @@ import org.json.*;
 /** Termin oder Merkzettel anlegen und bearbeiten. */
 public class EditActivity extends Base {
     private Ev e;
+    /** Kalender, in denen der Eintrag stehen soll. e.cal ist einer davon, ein eigener vor denen des Handys. */
+    private final LinkedHashSet<String> in = new LinkedHashSet<>();
+    private String devCal = "";
     private boolean fresh = true;
     private long dev, occ;
     private EditText title, loc, note, url, quick;
@@ -30,20 +33,31 @@ public class EditActivity extends Base {
         String a = i.getAction();
         if (b != null && b.containsKey("json")) {
             try { e = Ev.of(new JSONObject(b.getString("json")), b.getString("cal")); } catch (JSONException x) { finish(); return; }
-            fresh = b.getBoolean("fresh"); dev = b.getLong("dev"); occ = b.getLong("occ");
+            fresh = b.getBoolean("fresh"); dev = b.getLong("dev"); occ = b.getLong("occ"); in.addAll(b.getStringArrayList("in")); devCal = b.getString("devCal");
         } else if (i.hasExtra("ev")) {
             Ev x = st.event(i.getStringExtra("cal"), i.getStringExtra("ev"));
             if (x == null) { finish(); return; }
-            e = x.copy(); fresh = false; occ = i.getLongExtra("occ", 0);
+            e = x.copy(); in.addAll(Copies.cals(st, x)); fresh = false; occ = i.getLongExtra("occ", 0);
             if (i.getBooleanExtra("memoToEvent", false)) { e.memo = false; e.done = false; hour(System.currentTimeMillis() / 3600000 * 3600000 + 3600000); }
             else if (!e.rrule.isEmpty() && occ != 0) { e.end = occ + e.end - e.start; e.start = occ; }
         } else if (i.hasExtra("json")) {
             try { e = Ev.of(new JSONObject(i.getStringExtra("json")), ""); } catch (JSONException x) { finish(); return; }
-            e.id = UUID.randomUUID().toString(); e.by = ""; e.byName = ""; e.comments.clear(); e.going.clear(); e.cal = i.getStringExtra("cal");
+            e.id = UUID.randomUUID().toString(); e.by = ""; e.byName = ""; e.comments.clear(); e.going.clear(); e.cal = i.getStringExtra("cal"); e.grp = ""; e.del = false;
         } else if (i.hasExtra("dev") || Intent.ACTION_EDIT.equals(a) && i.getData() != null && i.getData().getLastPathSegment() != null && i.getData().getLastPathSegment().matches("\\d+")) {
             dev = i.hasExtra("dev") ? i.getLongExtra("dev", 0) : Long.parseLong(i.getData().getLastPathSegment());
             e = Device.event(this, dev); fresh = false;
             if (e == null) { Ui.toast(this, "Diesen Termin gibt es nicht mehr"); finish(); return; }
+            devCal = e.cal; e.grp = Copies.groupOf(this, dev);
+            List<Ev> own = Copies.of(st, e.grp, null);
+            if (!own.isEmpty()) { // gehört zu einem eigenen Eintrag: den öffnen, er weiß auch Bilder, Farbe und Erinnerungen
+                Ev d = e; e = own.get(0).copy(); dev = 0; occ = i.getLongExtra("occ", 0); i.putExtra("cal", e.cal).putExtra("ev", e.id);
+                if (e.rrule.isEmpty()) { e.title = d.title; e.loc = d.loc; e.allDay = d.allDay; e.start = d.start; e.end = d.end; } // in der anderen App geändert
+                else if (occ != 0) { e.end = occ + e.end - e.start; e.start = occ; }
+                in.addAll(Copies.cals(st, own.get(0)));
+            } else {
+                if (e.rem.isEmpty()) for (long x : Copies.device(this, e.grp).values()) if (e.rem.isEmpty()) { Ev d = Device.event(this, x); if (d != null) e.rem.addAll(d.rem); }
+                in.addAll(Copies.cals(st, e)); in.add(devCal); main();
+            }
         } else {
             e = new Ev();
             hour(i.getLongExtra("start", System.currentTimeMillis() / 3600000 * 3600000 + 3600000));
@@ -66,14 +80,17 @@ public class EditActivity extends Base {
             e.cal = w.get(0).id;
             for (Cal c : w) if (c.id.equals(S.str("lastCal", ""))) e.cal = c.id;
         }
+        if (in.isEmpty()) in.add(e.cal);
         build();
         if (i.hasExtra("note") && b == null) note.setText(i.getStringExtra("note"));
         if (i.hasExtra("quick") && b == null) { quick.setText(i.getStringExtra("quick")); understand(); }
         if (fresh && b == null && e.title.isEmpty()) { (quick != null ? quick : title).requestFocus(); getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE); }
     }
-    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (e == null || title == null) return; read(); b.putString("json", e.json().toString()); b.putString("cal", e.cal); b.putBoolean("fresh", fresh); b.putLong("dev", dev); b.putLong("occ", occ); }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (e == null || title == null) return; read(); b.putString("json", e.json().toString()); b.putString("cal", e.cal); b.putBoolean("fresh", fresh); b.putLong("dev", dev); b.putLong("occ", occ); b.putStringArrayList("in", new ArrayList<>(in)); b.putString("devCal", devCal); }
     private void hour(long t) { e.allDay = false; e.tz = ZoneId.systemDefault().getId(); e.start = t; e.end = t + S.num("defLen", 60) * 60000L; }
 
+    /** Der erste eigene Kalender bestimmt Farbe und Bilder; stehen nur welche vom Handy da, der erste davon. */
+    private void main() { e.cal = in.iterator().next(); for (String k : in) if (!k.startsWith("dev:")) { e.cal = k; return; } }
     private void read() { e.title = title.getText().toString().trim(); e.loc = loc.getText().toString().trim(); e.note = note.getText().toString().trim(); e.url = url.getText().toString().trim(); }
 
     private void build() {
@@ -107,7 +124,8 @@ public class EditActivity extends Base {
         picBox.removeAllViews();
         Cal x = st.cal(e.cal);
         if (!e.pics.isEmpty()) picBox.addView(Pics.strip(this, e.pics, x != null && x.shared(), n -> startActivity(PicActivity.intent(this, e.pics, n)), n -> { e.pics.remove(n); pics(); }), Ui.lp(this, -1, -2, 0, 8, 0, 0));
-        if (e.cal.startsWith("dev:")) { if (!e.pics.isEmpty()) picBox.addView(Ui.tv(this, "Dieser Kalender kann keine Bilder speichern. Wähle unten einen Kalender von Zeitkreis.", 14, Ui.sub(this)), Ui.lp(this, -1, -2, 4, 8, 4, 0)); return; }
+        if (e.cal.startsWith("dev:")) { if (!e.pics.isEmpty()) picBox.addView(Ui.tv(this, "Dieser Kalender kann keine Bilder speichern. Wähle unten einen Kalender von Kalenda.", 14, Ui.sub(this)), Ui.lp(this, -1, -2, 4, 8, 4, 0)); return; }
+        for (String k : in) if (k.startsWith("dev:") && !e.pics.isEmpty()) { picBox.addView(Ui.tv(this, "Bilder erscheinen nur in den Kalendern von Kalenda, nicht in denen anderer Apps.", 14, Ui.sub(this)), Ui.lp(this, -1, -2, 4, 8, 4, 0)); break; }
         if (loading > 0) picBox.addView(Ui.tv(this, "Bild wird geladen ...", 14, Ui.sub(this)), Ui.lp(this, -1, -2, 4, 8, 4, 0));
         if (e.pics.size() < Pics.MAX) picBox.addView(Ui.button(this, "Bild hinzufügen", false, this::addPic), Ui.lp(this, -2, -2, 0, 8, 0, 0));
     }
@@ -196,17 +214,20 @@ public class EditActivity extends Base {
             Ui.item(c, "Wiederholung", Recur.describe(e.rrule), null, this::repeat);
         }
         c = Ui.card(this, fields);
-        String cn; int cc;
-        if (e.cal.startsWith("dev:")) { cn = "Kalender auf dem Handy"; cc = Ui.accent(); for (Device.DCal d : Device.calendars(this)) if (e.cal.equals("dev:" + d.id)) { cn = d.name; cc = d.color; } }
-        else { Cal x = st.cal(e.cal); cn = x == null ? "" : x.emoji + "  " + x.name + (x.shared() ? " (gemeinsam)" : ""); cc = x == null ? Ui.accent() : x.color; }
+        StringBuilder cn = new StringBuilder(); int cc = st.cal(e.cal) == null ? Ui.accent() : st.cal(e.cal).color;
+        for (String k : in) {
+            Cal x = st.cal(k); String n = x == null ? "Kalender auf dem Handy" : x.emoji + "  " + x.name + (x.shared() ? " (gemeinsam)" : "");
+            if (x == null) for (Device.DCal d : Device.calendars(this)) if (k.equals("dev:" + d.id)) { n = "📱  " + d.name; if (k.equals(e.cal)) cc = d.color; }
+            cn.append(cn.length() == 0 ? "" : "\n").append(n);
+        }
         int col = cc;
-        Ui.item(c, "Kalender", cn, Ui.dot(this, cc, 18), this::pickCal);
+        Ui.item(c, in.size() > 1 ? "In " + in.size() + " Kalendern" : "Kalender", cn.toString(), Ui.dot(this, cc, 18), this::pickCal);
         if (!e.cal.startsWith("dev:")) {
             Ui.item(c, "Farbe", e.color == 0 ? "Wie der Kalender" : "Eigene Farbe", Ui.dot(this, e.color == 0 ? col : e.color, 18), () -> Ui.color(this, "Farbe des Termins", e.color == 0 ? col : e.color, "Wie der Kalender", x -> { e.color = x; fields(); }));
             Ui.toggle(c, "Anpinnen", e.memo ? "Steht oben in der Liste" : "Steht oben und zeigt einen Countdown", e.pin, on -> e.pin = on);
         }
-        Cal sub = st.cal(e.cal);
-        if (sub != null && sub.sub()) fields.addView(Ui.tv(this, TimeTree.writes(this, sub) ? "Änderungen gehen auch an TimeTree, alle Mitglieder dort sehen sie. Bilder, eigene Farbe und Anpinnen bleiben in Zeitkreis." : "Deine Änderungen gelten in Zeitkreis und bleiben beim Abgleich erhalten. " + (TimeTree.is(sub) ? "In TimeTree" : "In der Quelle") + " ändert sich nichts.", 14, Ui.onBg(this)), Ui.lp(this, -1, -2, 22, 6, 22, 0));
+        Cal sub = null; for (String k : in) if (sub == null && st.cal(k) != null && st.cal(k).sub()) sub = st.cal(k);
+        if (sub != null && sub.sub()) fields.addView(Ui.tv(this, TimeTree.writes(this, sub) ? "Änderungen gehen auch an TimeTree, alle Mitglieder dort sehen sie. Bilder, eigene Farbe und Anpinnen bleiben in Kalenda." : "Deine Änderungen gelten in Kalenda und bleiben beim Abgleich erhalten. " + (TimeTree.is(sub) ? "In TimeTree" : "In der Quelle") + " ändert sich nichts.", 14, Ui.onBg(this)), Ui.lp(this, -1, -2, 22, 6, 22, 0));
         if (!e.memo) {
             Ui.header(this, fields, "Erinnerungen");
             c = Ui.card(this, fields);
@@ -214,14 +235,29 @@ public class EditActivity extends Base {
             Ui.item(c, "Erinnerung hinzufügen", null, null, () -> SettingsActivity.remind(this, "Erinnerung", false, m -> { if (!e.rem.contains(m)) e.rem.add(m); fields(); }));
         }
     }
+    /** Beliebig viele ankreuzen, mindestens einer bleibt. */
     private void pickCal() {
-        List<String> id = new ArrayList<>(), n = new ArrayList<>();
-        Cal own = st.cal(e.cal);
-        if (own != null && own.sub()) { id.add(own.id); n.add(own.emoji + "  " + own.name); }
-        if (!e.memo && TimeTree.on(this)) for (Cal c : TimeTree.cals(st)) if (TimeTree.writes(this, c) && !id.contains(c.id)) { id.add(c.id); n.add(c.emoji + "  " + c.name + " (TimeTree)"); }
-        for (Cal c : st.writable()) { id.add(c.id); n.add(c.emoji + "  " + c.name + (c.shared() ? " (gemeinsam)" : "")); }
-        if (!e.memo && (fresh || dev != 0) && Device.canWrite(this)) for (Device.DCal d : Device.calendars(this)) if (d.write) { id.add("dev:" + d.id); n.add("📱  " + d.name + (d.account.equals(d.name) ? "" : "\n" + d.account)); }
-        Ui.choose(this, "Kalender", n, id.indexOf(e.cal), k -> { e.cal = id.get(k); fields(); });
+        LinkedHashMap<String, String> all = new LinkedHashMap<>();
+        for (String k : in) { Cal c = st.cal(k); if (c != null && c.sub()) all.put(k, c.emoji + "  " + c.name + (TimeTree.is(c) ? " (TimeTree)" : "")); }
+        if (!e.memo && TimeTree.on(this)) for (Cal c : TimeTree.cals(st)) if (TimeTree.writes(this, c)) all.put(c.id, c.emoji + "  " + c.name + " (TimeTree)");
+        for (Cal c : st.writable()) all.put(c.id, c.emoji + "  " + c.name + (c.shared() ? " (gemeinsam)" : ""));
+        if (!e.memo && Device.canWrite(this)) for (Device.DCal d : Device.calendars(this)) if (d.write || in.contains("dev:" + d.id)) all.put("dev:" + d.id, "📱  " + d.name + (d.account.equals(d.name) ? "" : "\n" + d.account));
+        Ui.Sheet s = Ui.sheet(this, "In welchen Kalendern?");
+        for (Map.Entry<String, String> x : all.entrySet()) {
+            String k = x.getKey();
+            CheckBox b = new CheckBox(this);
+            b.setChecked(in.contains(k)); b.setClickable(false); b.setFocusable(false); b.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            b.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.readable(Ui.accent(), Ui.dark(this))));
+            LinearLayout[] r = new LinearLayout[1];
+            r[0] = Ui.item(s.box, x.getValue(), null, b, () -> {
+                if (in.contains(k) && in.size() == 1) { Ui.toast(this, "Mindestens ein Kalender muss angekreuzt sein"); return; }
+                if (!in.remove(k)) in.add(k);
+                b.setChecked(in.contains(k)); r[0].setContentDescription(x.getValue() + (b.isChecked() ? ", angekreuzt" : ", nicht angekreuzt"));
+                main(); fields();
+            });
+            r[0].setContentDescription(x.getValue() + (b.isChecked() ? ", angekreuzt" : ", nicht angekreuzt"));
+        }
+        s.box.addView(Ui.button(this, "Fertig", true, s::close), Ui.lp(this, -1, -2, 16, 12, 16, 4));
     }
     private void repeat() {
         String wd = Recur.code(at(e.start).getDayOfWeek());
@@ -281,22 +317,17 @@ public class EditActivity extends Base {
         // Regel mit festen Wochentagen: der Starttag muss dazugehören, sonst zählt der erste passende Tag
         if (e.rrule.contains("FREQ=WEEKLY") && e.rrule.contains("BYDAY")) { ZonedDateTime z = at(e.start); for (int i = 0; i < 7 && !e.rrule.contains(Recur.code(z.getDayOfWeek())); i++) z = z.plusDays(1); long len = e.end - e.start; e.start = z.toInstant().toEpochMilli(); e.end = e.start + len; }
         if (e.cal.startsWith("dev:") && !e.pics.isEmpty()) { Ui.confirm(this, "Ohne Bilder speichern?", "Dieser Kalender gehört zu einer anderen App und kann keine Bilder speichern.", "Ohne Bilder", () -> { e.pics.clear(); save(); }); return; }
-        if (e.cal.startsWith("dev:")) {
-            long c = Long.parseLong(e.cal.substring(4));
-            try { if (dev != 0) Device.update(this, dev, c, e); else Device.insert(this, c, e); } catch (RuntimeException x) { Ui.toast(this, "Dieser Kalender hat die Änderung nicht angenommen"); return; }
-            st.changed(); finish(); return;
-        }
-        Cal from = fresh || dev != 0 ? null : st.cal(getIntent().getStringExtra("cal"));
-        if (!moveOk && from != null && !from.id.equals(e.cal) && TimeTree.writes(this, from)) { Ui.confirm(this, "Aus TimeTree herausnehmen?", "„" + e.title + "“ verschwindet dann in TimeTree bei allen Mitgliedern und steht nur noch im neuen Kalender.", "Verschieben", () -> { moveOk = true; save(); }); return; }
-        S.put("lastCal", e.cal);
-        if (dev != 0) { e.id = UUID.randomUUID().toString(); e.byName = ""; e.by = ""; st.save(e); Device.delete(this, dev); finish(); return; }
-        Ev old = fresh ? null : st.event(getIntent().getStringExtra("cal"), e.id);
+        Ev old = fresh || dev != 0 ? null : st.event(getIntent().getStringExtra("cal"), e.id);
+        if (!moveOk && (old != null || !e.grp.isEmpty())) for (Ev x : old != null ? Copies.of(st, old) : Copies.of(st, e.grp, null)) if (!in.contains(x.cal) && TimeTree.writes(this, st.cal(x.cal))) { Ui.confirm(this, "Aus TimeTree herausnehmen?", "„" + e.title + "“ verschwindet dann in TimeTree bei allen Mitgliedern und steht nur noch in den angekreuzten Kalendern.", "Herausnehmen", () -> { moveOk = true; save(); }); return; }
+        if (!e.cal.startsWith("dev:")) S.put("lastCal", e.cal);
         if (old != null && !old.rrule.isEmpty() && occ != 0) {
-            Ui.choose(this, "Änderung gilt für", Arrays.asList("Nur diesen Termin", "Diesen und alle folgenden", "Ganze Serie"), -1, k -> { series(old, k); finish(); });
+            Ui.choose(this, "Änderung gilt für", Arrays.asList("Nur diesen Termin", "Diesen und alle folgenden", "Ganze Serie"), -1, k -> series(old, k));
             return;
         }
-        if (old != null) { e.comments.clear(); e.comments.addAll(old.comments); e.going.clear(); e.going.putAll(old.going); String to = e.cal; e.cal = old.cal; if (to.equals(old.cal)) st.save(e); else st.move(e, to); }
-        else st.save(e);
+        write(old);
+    }
+    private void write(Ev old) {
+        try { Copies.save(st, e, old, dev, devCal, in); } catch (RuntimeException x) { Ui.toast(this, "Ein Kalender auf dem Handy hat die Änderung nicht angenommen"); return; }
         finish();
     }
     private void series(Ev old, int k) {
@@ -307,7 +338,7 @@ public class EditActivity extends Base {
             LocalDate d = s.toLocalDate().plusDays(java.time.temporal.ChronoUnit.DAYS.between(o.toLocalDate(), n.toLocalDate()));
             e.start = d.atTime(n.toLocalTime()).atZone(e.allDay ? ZoneOffset.UTC : ZoneId.systemDefault()).toInstant().toEpochMilli(); e.end = e.start + len;
             if (e.start != old.start) { TreeSet<Long> x = new TreeSet<>(); for (long t : e.ex) x.add(t + e.start - old.start); e.ex.clear(); e.ex.addAll(x); }
-            String to = e.cal; e.cal = old.cal; if (to.equals(old.cal)) st.save(e); else st.move(e, to);
+            occ = 0; write(old);
             return;
         }
         Ev rest = old.copy();
@@ -318,7 +349,7 @@ public class EditActivity extends Base {
             if (m.find() && e.rrule.equals(old.rrule)) { Ev q = old.copy(); q.ex.clear(); int past = Recur.starts(q, old.start, occ).size(); e.rrule = m.replaceFirst("COUNT=" + Math.max(1, Integer.parseInt(m.group(1)) - past)); }
         }
         st.save(rest);
-        e.id = UUID.randomUUID().toString(); e.ex.clear(); if (k == 1) e.ex.addAll(old.ex.tailSet(occ)); e.comments.clear(); e.going.clear(); e.by = ""; e.byName = "";
-        st.save(e);
+        e.id = UUID.randomUUID().toString(); e.ex.clear(); if (k == 1) e.ex.addAll(old.ex.tailSet(occ)); e.comments.clear(); e.going.clear(); e.by = ""; e.byName = ""; e.grp = ""; occ = 0;
+        write(null);
     }
 }

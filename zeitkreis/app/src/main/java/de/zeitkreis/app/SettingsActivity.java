@@ -250,7 +250,7 @@ public class SettingsActivity extends Base {
         c = Ui.card(this, l);
         Ui.item(c, "Kalenderdatei importieren", "ICS aus Apple, Google, Outlook ...", null, () -> forResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), i -> startActivity(new Intent(this, MainActivity.class).setAction(Intent.ACTION_VIEW).setData(i.getData()).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_GRANT_READ_URI_PERMISSION))));
         Ui.item(c, "Kalender per Link abonnieren", "iCloud, Google, Vereine, Müllabfuhr ...", null, () -> Ui.ask(this, "Adresse des Kalenders", "https://... .ics", "", t -> CalActivity.subscribe(this, t, "")));
-        Ui.item(c, "Alles exportieren", "Eigene Termine als ICS-Datei", null, () -> { List<Ev> a = new ArrayList<>(); for (Cal k : st.writable()) a.addAll(st.events(k.id)); tryStart(Files.shareIcs(this, "Zeitkreis", a)); });
+        Ui.item(c, "Alles exportieren", "Eigene Termine als ICS-Datei", null, () -> { List<Ev> a = new ArrayList<>(); Set<String> once = new HashSet<>(); for (Cal k : st.writable()) for (Ev x : st.events(k.id)) if (x.del || x.grp.isEmpty() || once.add(x.grp)) a.add(x); tryStart(Files.shareIcs(this, "Kalenda", a)); });
         pick(c, "Abos aktualisieren", "subHours", 6, new String[]{"Stündlich", "Alle 6 Stunden", "Täglich"}, new int[]{1, 6, 24}, false);
     }
 
@@ -268,13 +268,13 @@ public class SettingsActivity extends Base {
         Ui.toggle(c, "Änderungen an TimeTree senden", "Gilt dort für alle Mitglieder des Kalenders", S.on("ttWrite", true), on -> { S.put("ttWrite", on); if (on) TimeTree.pushSoon(this); show(); });
         int wait = TimeTree.waiting(st).size(); List<Ev> held = TimeTree.held(st);
         if (wait > 0 || !TimeTree.problem.isEmpty()) Ui.item(c, wait > 0 ? wait + (wait == 1 ? " Änderung wartet" : " Änderungen warten") : "Letzte Meldung", TimeTree.problem.isEmpty() ? "Wird gesendet, sobald Internet da ist" : TimeTree.problem, null, null);
-        if (!held.isEmpty() && S.on("ttWrite", true)) Ui.item(c, "Frühere Änderungen senden", held.size() + (held.size() == 1 ? " Termin wurde" : " Termine wurden") + " bisher nur in Zeitkreis geändert oder gelöscht", null, () -> {
+        if (!held.isEmpty() && S.on("ttWrite", true)) Ui.item(c, "Frühere Änderungen senden", held.size() + (held.size() == 1 ? " Termin wurde" : " Termine wurden") + " bisher nur in Kalenda geändert oder gelöscht", null, () -> {
             StringBuilder b = new StringBuilder(); int q = 0;
             for (Ev x : held) { if (q++ == 12) { b.append("\n... und ").append(held.size() - 12).append(" weitere"); break; } String q1 = x.title; if (x.del) try { q1 = "Löschen: " + new JSONObject(x.orig).optString("t"); } catch (JSONException ignored) { } b.append(b.length() > 0 ? "\n" : "").append("• ").append(q1); }
             Ui.confirm(this, "An TimeTree senden?", b + "\n\nDas gilt dort für alle Mitglieder.", "Senden", () -> { for (Ev x : held) st.setPush(x, true); TimeTree.pushSoon(this); show(); });
         });
         Ui.item(c, "Jetzt mit TimeTree abgleichen", "Sonst automatisch, so oft wie die Abos", null, () -> loadTimeTree());
-        Ui.item(c, "Von TimeTree abmelden", null, null, () -> Ui.confirm(this, "Abmelden?", "Die TimeTree-Kalender verschwinden aus Zeitkreis, auch noch nicht gesendete Änderungen. In TimeTree bleibt alles.", "Abmelden", () -> { TimeTree.logout(this, st); show(); }));
+        Ui.item(c, "Von TimeTree abmelden", null, null, () -> Ui.confirm(this, "Abmelden?", "Die TimeTree-Kalender verschwinden aus Kalenda, auch noch nicht gesendete Änderungen. In TimeTree bleibt alles.", "Abmelden", () -> { TimeTree.logout(this, st); show(); }));
     }
     private void loadTimeTree() {
         Ui.toast(this, "TimeTree wird geladen ...");
@@ -344,7 +344,7 @@ public class SettingsActivity extends Base {
         boolean pin = Build.VERSION.SDK_INT >= 26 && m.isRequestPinAppWidgetSupported();
         Object[][] w = {{"Monat", "Ganzer Monat mit allen Terminen", Widgets.Month.class}, {"Woche", "Sieben Tage nebeneinander", Widgets.Week.class}, {"Agenda", "Scrollbare Liste der nächsten Tage", Widgets.Agenda.class}, {"Nächster Termin", "Mit Countdown", Widgets.Next.class}};
         for (Object[] x : w) Ui.item(c, (String) x[0], (String) x[1], pin ? Ui.icon(this, R.drawable.ic_add, "Hinzufügen", Ui.readable(Ui.accent(), Ui.dark(this)), () -> { if (Build.VERSION.SDK_INT >= 26) m.requestPinAppWidget(new ComponentName(this, (Class<?>) x[2]), null, null); }) : null, null);
-        TextView t = Ui.tv(this, "Oder lange auf den Startbildschirm drücken, „Widgets“ und dann „Zeitkreis“ wählen. Farbe, Deckkraft und Schrift stellst du je Widget ein.", 14, Ui.onBg(this)); l.addView(t, Ui.lp(this, -1, -2, 22, 8, 22, 4));
+        TextView t = Ui.tv(this, "Oder lange auf den Startbildschirm drücken, „Widgets“ und dann „Kalenda“ wählen. Farbe, Deckkraft und Schrift stellst du je Widget ein.", 14, Ui.onBg(this)); l.addView(t, Ui.lp(this, -1, -2, 22, 8, 22, 4));
         LinearLayout e = null; int n = 0;
         for (Object[] x : w) for (int id : m.getAppWidgetIds(new ComponentName(this, (Class<?>) x[2]))) { if (e == null) { Ui.header(this, l, "Auf dem Startbildschirm"); e = Ui.card(this, l); } Ui.item(e, x[0] + " " + ++n, "Aussehen ändern", null, () -> startActivity(new Intent(this, WidgetConfig.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))); }
     }
@@ -362,14 +362,14 @@ public class SettingsActivity extends Base {
     private void update() {
         LinearLayout l = page("Update und Info"), c = Ui.card(this, l);
         boolean set = !Updater.source().isEmpty();
-        Ui.item(c, "Zeitkreis " + BuildConfig.VERSION_NAME, updState.isEmpty() ? null : updState, null, null);
+        Ui.item(c, "Kalenda " + BuildConfig.VERSION_NAME, updState.isEmpty() ? null : updState, null, null);
         Ui.item(c, "Update-Server", set ? Updater.source() : "Noch nicht eingetragen", null, () -> Ui.ask(this, "Update-Server", "name/repo oder https://.../version.json", Updater.source(), t -> { S.put("updateUrl", t); show(); }));
         Ui.toggle(c, "Automatisch aktualisieren", Updater.how(this), S.on("autoUpdate", true), on -> S.put("autoUpdate", on));
-        if (!Updater.allowed(this)) Ui.item(c, "Installation erlauben", "Android fragt einmal nach, damit Zeitkreis sich selbst aktualisieren darf", null, () -> Updater.askPermission(this));
+        if (!Updater.allowed(this)) Ui.item(c, "Installation erlauben", "Android fragt einmal nach, damit Kalenda sich selbst aktualisieren darf", null, () -> Updater.askPermission(this));
         if (set) Ui.item(c, "Klappt es nicht?", "Neueste Version im Browser laden und dort öffnen", null, () -> Net.bg.execute(() -> { try { String u = Updater.newest().url; runOnUiThread(() -> tryStart(new Intent(Intent.ACTION_VIEW, Uri.parse(u)))); } catch (Exception e) { Ui.toast(this, "Nicht möglich: " + e.getMessage()); } }));
         if (set) l.addView(Ui.button(this, "Jetzt nach Updates suchen", true, () -> { updState = "Suche ..."; show(); Net.bg.execute(() -> { String r; Updater.Info i = null; try { i = Updater.check(); r = i == null ? "Du hast die neueste Version" : "Version " + i.name + " ist da"; } catch (Exception e) { r = "Nicht möglich: " + e.getMessage(); } Updater.Info f = i; updState = r; runOnUiThread(() -> { if (isFinishing()) return; show(); if (f != null) Ui.confirm(this, "Update auf " + f.name, f.notes.isEmpty() ? "Deine Termine bleiben erhalten." : f.notes, "Installieren", () -> Updater.start(this, f)); }); }); }), Ui.lp(this, -1, -2, 14, 10, 14, 0));
         c = Ui.card(this, l);
-        Ui.item(c, "Datenschutz", "Was das Handy verlässt", null, () -> Ui.info(this, "Datenschutz", "Zeitkreis hat keine Werbung und keine Statistik. Private Termine bleiben auf dem Handy.\n\nGemeinsame Kalender laufen verschlüsselt über öffentliche MQTT-Vermittler. Diese sehen deine IP-Adresse, aber keine Inhalte. Bilder in gemeinsamen Kalendern gehen denselben Weg, verkleinert und ohne Aufnahmeort. Sie sind kostenlos und ohne Garantie, darum behält jedes Handy immer den vollen Kalender.\n\nFür Wetter, Ortssuche und Events werden der gewählte Ort und deine IP-Adresse an Open-Meteo, Mobilizon und, falls eingerichtet, Ticketmaster übertragen. OpenLigaDB, stadt-koeln.de und berlin.de sehen nur deine IP-Adresse. Feiertage und Ferien kommen von Nager.Date und OpenHolidays.\n\nMeldest du dich bei TimeTree an, gehen E-Mail und Passwort einmal direkt dorthin. Gespeichert wird nur die Sitzung auf diesem Handy. Änderst du TimeTree-Termine, werden sie dorthin gesendet."));
-        Ui.item(c, "Quellen", "Open-Meteo, OpenHolidays, Nager.Date, Mobilizon, OpenLigaDB, Offene Daten Köln, Berlin.de, Eclipse Paho. TimeTree-Ablauf nach den Projekten TimeTree Exporter, TimeTree-MCP und timetree-mcp. Zeitkreis gehört nicht zu TimeTree", null, null);
+        Ui.item(c, "Datenschutz", "Was das Handy verlässt", null, () -> Ui.info(this, "Datenschutz", "Kalenda hat keine Werbung und keine Statistik. Private Termine bleiben auf dem Handy.\n\nGemeinsame Kalender laufen verschlüsselt über öffentliche MQTT-Vermittler. Diese sehen deine IP-Adresse, aber keine Inhalte. Bilder in gemeinsamen Kalendern gehen denselben Weg, verkleinert und ohne Aufnahmeort. Sie sind kostenlos und ohne Garantie, darum behält jedes Handy immer den vollen Kalender.\n\nFür Wetter, Ortssuche und Events werden der gewählte Ort und deine IP-Adresse an Open-Meteo, Mobilizon und, falls eingerichtet, Ticketmaster übertragen. OpenLigaDB, stadt-koeln.de und berlin.de sehen nur deine IP-Adresse. Feiertage und Ferien kommen von Nager.Date und OpenHolidays.\n\nMeldest du dich bei TimeTree an, gehen E-Mail und Passwort einmal direkt dorthin. Gespeichert wird nur die Sitzung auf diesem Handy. Änderst du TimeTree-Termine, werden sie dorthin gesendet."));
+        Ui.item(c, "Quellen", "Open-Meteo, OpenHolidays, Nager.Date, Mobilizon, OpenLigaDB, Offene Daten Köln, Berlin.de, Eclipse Paho. TimeTree-Ablauf nach den Projekten TimeTree Exporter, TimeTree-MCP und timetree-mcp. Kalenda gehört nicht zu TimeTree", null, null);
     }
 }

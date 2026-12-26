@@ -33,7 +33,15 @@ public class UiTest {
 
     public static class FakeCal extends ContentProvider {
         public boolean onCreate() { return true; }
+        /** Wenn gesetzt, merkt sich der Kalender wirklich, was hineingeschrieben wird. */
+        static Map<Long, ContentValues> db;
+        static Object val(ContentValues v, String k) { return k.equals("calendar_displayName") ? "ich@example.org" : k.equals("displayColor") ? (Object) 0x0EA5E9 : v.get(k); }
         public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
+            if (db != null && !u.getPath().startsWith("/calendars")) {
+                MatrixCursor c = new MatrixCursor(p);
+                if (u.getPath().startsWith("/events")) { ContentValues v = db.get(ContentUris.parseId(u)); if (v != null) { Object[] r = new Object[p.length]; for (int i = 0; i < r.length; i++) r[i] = val(v, p[i]); c.addRow(r); } }
+                return c;
+            }
             MatrixCursor c = new MatrixCursor(p);
             long d = LocalDate.now().plusDays(1).atTime(9, 0).atZone(Z).toInstant().toEpochMilli();
             if (u.getPath().startsWith("/calendars")) c.addRow(new Object[]{7L, "ich@example.org", "ich@example.org", 0x0EA5E9, 700, "com.google", 0});
@@ -45,9 +53,9 @@ public class UiTest {
         }
         static ContentValues calUpdate; static boolean twice;
         public String getType(Uri u) { return null; }
-        public Uri insert(Uri u, ContentValues v) { if (u.getPath().startsWith("/events")) lastInsert = v; return ContentUris.withAppendedId(u, 99); }
-        public int delete(Uri u, String s, String[] a) { return 1; }
-        public int update(Uri u, ContentValues v, String s, String[] a) { if (u.getPath().startsWith("/calendars")) calUpdate = v; else lastInsert = v; return 1; }
+        public Uri insert(Uri u, ContentValues v) { if (db != null && u.getPath().startsWith("/events")) { long id = 500 + db.size(); db.put(id, v); lastInsert = v; return ContentUris.withAppendedId(u, id); } if (u.getPath().startsWith("/events")) lastInsert = v; return ContentUris.withAppendedId(u, 99); }
+        public int delete(Uri u, String s, String[] a) { if (db != null && u.getPath().startsWith("/events")) return db.remove(ContentUris.parseId(u)) == null ? 0 : 1; return 1; }
+        public int update(Uri u, ContentValues v, String s, String[] a) { if (db != null && u.getPath().startsWith("/events")) { ContentValues x = db.get(ContentUris.parseId(u)); if (x == null) return 0; x.putAll(v); return 1; } if (u.getPath().startsWith("/calendars")) calUpdate = v; else lastInsert = v; return 1; }
     }
 
     static long at(int day, int h, int m) { return LocalDate.now().plusDays(day).atTime(h, m).atZone(Z).toInstant().toEpochMilli(); }
@@ -108,6 +116,52 @@ public class UiTest {
         for (String[] v : new String[][]{{"Merkliste", "07-merkliste"}, {"Entdecken", "08-entdecken"}, {"Neues", "09-neues"}, {"Mehr", "10-mehr"}}) { click(r, v[0]); shot(r, v[1]); }
         click(r, "Entdecken"); click(r, "In meinen Kalender: Weihnachtskonzert"); assertTrue(st.events(own).stream().anyMatch(e -> e.title.equals("Weihnachtskonzert")));
         click(a.root.getChildAt(a.root.getChildCount() - 1), "Kalender"); click(r, "Kalender ein- und ausblenden"); shot(dialog(), "11-filter"); assertNotNull(find(dialog(), "Familie"));
+    }
+
+    static View exact(View v, String t) { if (v instanceof TextView && ((TextView) v).getText().toString().equals(t)) return v; if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { View r = exact(((ViewGroup) v).getChildAt(i), t); if (r != null) return r; } return null; }
+    Ev in(String cal, String t) { for (Ev e : st.events(cal)) if (!e.del && e.title.equals(t)) return e; return null; }
+    /** Ein Eintrag in drei Kalendern (eigener, gemeinsamer, Google): einmal anlegen, ändern, abwählen, löschen. */
+    @Test public void severalCalendars() throws Exception {
+        FakeCal.db = new TreeMap<>();
+        try {
+            S.put("lastCal", own);
+            EditActivity a = open(EditActivity.class, new Intent().putExtra("start", at(3, 15, 0))); edit(a.root, "Titel").setText("Stadtfest");
+            click(a.root, "Kalender"); click(dialog(), "Privat"); assertTrue("einer bleibt", find(dialog(), "Privat, angekreuzt") != null);
+            click(dialog(), "Familie"); click(dialog(), "ich@example.org"); shot(dialog(), "51-kalenderwahl"); click(dialog(), "Fertig");
+            assertNotNull(find(a.root, "In 3 Kalendern")); shot(a.root, "52-mehrere"); click(a.root, "Speichern");
+            Ev p = in(own, "Stadtfest"), f = in(fam, "Stadtfest"); assertNotNull(p); assertNotNull(f); assertEquals(p.grp, f.grp); assertNotEquals("", p.grp); assertNotEquals(p.id, f.id); assertEquals(1, FakeCal.db.size());
+            assertEquals("Google erinnert nicht noch einmal", 0, (int) FakeCal.db.get(500L).getAsInteger("hasAlarm"));
+            LocalDate d = LocalDate.now().plusDays(3); List<Occ> l = Repo.range(app, d, d); assertEquals("nur einmal in der Ansicht", 1, count(l, "Stadtfest"));
+            for (Occ o : l) if (o.title.equals("Stadtfest")) assertEquals("der gemeinsame zuerst", fam, o.ev.cal);
+            int n = 0; for (Rem.Hit h : Rem.hits(st, System.currentTimeMillis(), at(5, 0, 0))) if (h.ev != null && h.ev.title.equals("Stadtfest")) n++; assertEquals("nur eine Erinnerung", 1, n);
+
+            EventActivity v = open(EventActivity.class, EventActivity.intent(app, f, f.start)); assertNotNull(find(v.root, "Auch in  😀  Privat")); assertNotNull(find(v.root, "Auch in  📱")); shot(v.root, "53-auch-in");
+            // Ändern gilt überall, abwählen nimmt nur dort heraus
+            a = open(EditActivity.class, new Intent().putExtra("cal", own).putExtra("ev", p.id)); assertNotNull(find(a.root, "In 3 Kalendern")); edit(a.root, "Titel").setText("Stadtfest mit Musik"); click(a.root, "Speichern");
+            assertNotNull(in(own, "Stadtfest mit Musik")); assertNotNull(in(fam, "Stadtfest mit Musik")); assertEquals("Stadtfest mit Musik", FakeCal.db.get(500L).getAsString("title"));
+            // Jemand aus der Familie ändert die Uhrzeit: die anderen Kopien ziehen mit, ein Löschen dort nicht
+            Ev r = in(fam, "Stadtfest mit Musik").copy(); r.start += 3600000; r.end += 3600000; r.upd += 10; st.mergeRemote(fam, new ArrayList<>(Arrays.asList(r)), new boolean[1]);
+            assertEquals(r.start, in(own, "Stadtfest mit Musik").start); assertEquals(r.start, (long) FakeCal.db.get(500L).getAsLong("dtstart")); assertEquals("gleicher Zeitstempel, kein Hochschaukeln", r.upd, in(own, "Stadtfest mit Musik").upd);
+            // Google-Kopie öffnen: es ist derselbe Eintrag
+            a = open(EditActivity.class, new Intent().putExtra("dev", 500L)); assertNotNull(find(a.root, "In 3 Kalendern")); click(a.root, "In 3 Kalendern"); click(dialog(), "Familie"); click(dialog(), "Fertig"); click(a.root, "Speichern");
+            assertNull(in(fam, "Stadtfest mit Musik")); assertNotNull(in(own, "Stadtfest mit Musik")); assertEquals(1, FakeCal.db.size());
+            // Löschen nimmt ihn überall heraus
+            v = open(EventActivity.class, EventActivity.intent(app, in(own, "Stadtfest mit Musik"), r.start)); click(v.root, "Löschen"); assertNotNull(find(dialog(), "Er steht in 2 Kalendern")); exact(dialog(), "Löschen").performClick(); ShadowLooper.idleMainLooper();
+            assertNull(in(own, "Stadtfest mit Musik")); assertTrue(FakeCal.db.isEmpty());
+        } finally { FakeCal.db = null; }
+    }
+    /** Serie in zwei Kalendern: „Nur diesen“ und Löschen wirken in beiden. Eine fremde Nummer in Google wird nie angefasst. */
+    @Test public void severalSeries() throws Exception {
+        FakeCal.db = new TreeMap<>();
+        try {
+            Ev e = train.copy(); Copies.save(st, e, train, 0, "", new LinkedHashSet<>(Arrays.asList(own, fam, "dev:7"))); Ev p = in(own, "Training"), f = in(fam, "Training"); assertEquals(p.grp, f.grp);
+            long occ = p.start + 7 * 86400000L; occ = Instant.ofEpochMilli(p.start).atZone(Z).plusDays(7).toInstant().toEpochMilli();
+            EditActivity a = open(EditActivity.class, new Intent().putExtra("cal", fam).putExtra("ev", f.id).putExtra("occ", occ)); edit(a.root, "Titel").setText("Turnier"); click(a.root, "Speichern"); click(dialog(), "Nur diesen Termin");
+            assertTrue(in(own, "Training").ex.contains(occ)); assertTrue(in(fam, "Training").ex.contains(occ)); assertNotNull(in(own, "Turnier")); assertNotNull(in(fam, "Turnier")); assertNotEquals(p.grp, in(own, "Turnier").grp); assertEquals(2, FakeCal.db.size()); assertNotNull(FakeCal.db.get(500L).getAsString("exdate"));
+            FakeCal.db.get(500L).put("title", "Fremd"); FakeCal.db.get(500L).put("dtstart", 5L);
+            Copies.delete(st, p.grp, in(own, "Training"), 0); assertNull(in(own, "Training")); assertNull(in(fam, "Training")); assertTrue("fremder Termin bleibt", FakeCal.db.containsKey(500L));
+            Ev t = in(own, "Turnier"); Copies.delete(st, t.grp, t, 0); assertNull(in(fam, "Turnier")); assertFalse(FakeCal.db.containsKey(501L));
+        } finally { FakeCal.db = null; }
     }
 
     /** Benutzername ändern: oben unter Mehr, gilt auch für Früheres und nur für einen selbst. */

@@ -86,27 +86,53 @@ final class Store {
         changed();
     }
 
-    /** Eigene Änderung speichern und an geteilte Kalender schicken. */
+    /** Eigene Änderung speichern und an geteilte Kalender schicken. Kopien in anderen Kalendern ziehen mit. */
     void save(Ev e) {
         synchronized (this) {
             Map<String, Ev> m = evs.get(e.cal);
             if (m == null) return;
             Ev old = m.get(e.id);
-            e.upd = Math.max(System.currentTimeMillis(), old == null ? 0 : old.upd + 1);
-            Cal k = cals.get(e.cal);
-            boolean sub = k != null && k.sub();
-            e.orig = !sub ? "" : old == null ? "-" : old.orig.isEmpty() ? old.json().toString() : old.orig;
-            e.ref = sub && old != null ? old.ref : "";
-            e.push = sub && TimeTree.writes(ctx, k) && TimeTree.differs(e);
-            if (!sub && e.by.isEmpty()) { e.by = S.myId(); e.byName = S.myName(); }
-            e.picsSet = true;
-            m.put(e.id, e);
-            saveEvs(e.cal);
+            put(m, e, Math.max(System.currentTimeMillis(), old == null ? 0 : old.upd + 1));
         }
+        sent(e);
+        mirror(e, true, true);
+    }
+    private void put(Map<String, Ev> m, Ev e, long upd) {
+        Ev old = m.get(e.id);
+        e.upd = upd;
+        Cal k = cals.get(e.cal);
+        boolean sub = k != null && k.sub();
+        e.orig = !sub ? "" : old == null ? "-" : !old.orig.isEmpty() ? old.orig : !e.del && old.body(true).equals(e.body(true)) ? "" : old.json().toString();
+        e.ref = sub && old != null ? old.ref : "";
+        e.push = sub && TimeTree.writes(ctx, k) && TimeTree.differs(e);
+        if (!sub && e.by.isEmpty()) { e.by = S.myId(); e.byName = S.myName(); }
+        e.picsSet = true;
+        m.put(e.id, e);
+        saveEvs(e.cal);
+    }
+    private void sent(Ev e) {
         changed();
         Cal c = cal(e.cal);
         if (c != null && c.shared()) Sync.get(ctx).publishSoon(e.cal);
         if (e.push) TimeTree.pushSoon(ctx);
+    }
+    /**
+     * Die Kopien in anderen Kalendern übernehmen den Inhalt. local = false: Die Änderung kam von jemand anderem, dann zählt die neuere.
+     * Der Zeitstempel wird übernommen, damit zwei Handys mit denselben Kalendern zum selben Ergebnis kommen und sich nicht hochschaukeln.
+     */
+    private void mirror(Ev e, boolean local, boolean all) {
+        if (e.grp.isEmpty() || e.del) return;
+        List<Ev> l = new ArrayList<>();
+        synchronized (this) {
+            for (Map.Entry<String, LinkedHashMap<String, Ev>> k : evs.entrySet()) if (!k.getKey().equals(e.cal)) for (Ev x : new ArrayList<>(k.getValue().values())) {
+                if (x.del || !x.grp.equals(e.grp) || !local && x.upd >= e.upd || x.body(all).equals(e.body(all))) continue;
+                Ev n = x.copy(); n.take(e, all);
+                put(k.getValue(), n, local ? Math.max(e.upd, x.upd + 1) : e.upd);
+                l.add(n);
+            }
+        }
+        for (Ev n : l) sent(n);
+        Copies.follow(ctx, e);
     }
     void delete(Ev e) {
         Ev d = e.copy();
@@ -119,14 +145,6 @@ final class Store {
             synchronized (this) { Map<String, Ev> m = evs.get(e.cal); if (m != null) m.remove(e.id); saveEvs(e.cal); }
             changed();
         }
-    }
-    void move(Ev e, String to) {
-        if (e.cal.equals(to)) { save(e); return; }
-        Ev n = e.copy();
-        Ev old = event(e.cal, e.id);
-        if (old != null) delete(old);
-        n.id = UUID.randomUUID().toString(); n.cal = to; n.del = false;
-        save(n);
     }
 
     /** TimeTree hat den Stand sent angenommen. Die Kennung hier bleibt, ref ist die dort. Seitdem Geändertes bleibt vorgemerkt. */
@@ -175,6 +193,7 @@ final class Store {
     /** Import oder Abo: ersetzt bei Abos alles, ergänzt sonst. Rückgabe: Anzahl neuer Termine. */
     int importAll(String cal, List<Ev> l, boolean replace) {
         int n = 0;
+        List<Ev> linked = new ArrayList<>(); // die Quelle hat einen Eintrag geändert, der auch in anderen Kalendern steht
         synchronized (this) {
             LinkedHashMap<String, Ev> m = evs.get(cal);
             if (m == null) return 0;
@@ -187,11 +206,13 @@ final class Store {
                 Ev p = prev.remove(e.id);
                 if (p != null) { e.comments.clear(); e.comments.addAll(p.comments); }
                 if (p != null && !p.orig.isEmpty() && !p.orig.equals("-")) e = Ev.rebase(p, e);
+                if (p != null && !p.grp.isEmpty()) { e.grp = p.grp; if (!e.body(false).equals(p.body(false))) linked.add(e); }
                 if (e.upd == 0) e.upd = System.currentTimeMillis(); if (m.put(e.id, e) == null) n++; }
             for (Ev p : prev.values()) if (!p.orig.isEmpty() && !p.del && (p.ref.isEmpty() || !p.pics.isEmpty() || TimeTree.differs(p))) m.put(p.id, p); // hier Angelegtes oder Geändertes nie wegwerfen; Gesendetes folgt TimeTree
             saveEvs(cal);
         }
         changed();
+        for (Ev e : linked) mirror(e, true, false);
         Cal c = cal(cal);
         if (c != null && c.shared()) Sync.get(ctx).publishSoon(cal);
         return n;
@@ -205,6 +226,7 @@ final class Store {
             if (m == null) return diff;
             Set<String> seen = new HashSet<>();
             same[0] = true;
+            boolean group = false;
             for (Ev r : in) {
                 seen.add(r.id);
                 Ev mine = m.get(r.id);
@@ -212,12 +234,14 @@ final class Store {
                 String wc = w.canon();
                 if (!wc.equals(r.canon())) same[0] = false;
                 if (mine == null || !wc.equals(mine.canon())) { m.put(r.id, w); diff.add(new Ev[]{mine, w}); }
+                else if (!w.grp.equals(mine.grp)) { m.put(r.id, w); group = true; }
             }
             long old = System.currentTimeMillis() - 90L * 86400000;
             for (Ev e : m.values()) if (!seen.contains(e.id) && !(e.del && e.upd < old)) same[0] = false;
-            if (!diff.isEmpty()) saveEvs(cal);
+            if (!diff.isEmpty() || group) saveEvs(cal);
         }
         if (!diff.isEmpty()) changed();
+        for (Ev[] d : diff) if (d[0] == null || !d[0].body(true).equals(d[1].body(true))) mirror(d[1], false, true);
         return diff;
     }
 
@@ -241,7 +265,7 @@ final class Store {
     int missing;
     void restore(String s) throws JSONException {
         JSONObject o = new JSONObject(s);
-        if (o.optInt("zeitkreis") != 1) throw new JSONException("Keine Zeitkreis-Sicherung");
+        if (o.optInt("zeitkreis") != 1) throw new JSONException("Keine Kalenda-Sicherung");
         S.restore(o.getJSONObject("settings"));
         JSONObject p = o.optJSONObject("pics");
         if (p != null) for (Iterator<String> it = p.keys(); it.hasNext(); ) { String id = it.next(); try { if (Pics.valid(id)) Pics.accept(ctx, id, android.util.Base64.decode(p.getString(id), 0)); } catch (IOException | IllegalArgumentException ignored) { } }

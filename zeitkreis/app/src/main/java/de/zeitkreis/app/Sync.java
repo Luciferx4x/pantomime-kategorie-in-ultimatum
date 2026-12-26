@@ -207,7 +207,7 @@ final class Sync {
 
     private void report(Store st, Cal c, Ev old, Ev e) {
         String t = null;
-        if (old == null) { if (!e.del) t = Cal.who(c, e.by, e.byName) + ": neu – " + e.title; }
+        if (old == null) { if (!e.del && Copies.of(st, e.grp, c.id).isEmpty()) t = Cal.who(c, e.by, e.byName) + ": neu – " + e.title; }
         else if (e.del && !old.del) t = "Gelöscht: " + old.title;
         else if (!e.del && e.comments.size() > old.comments.size()) { Ev.Note n = e.comments.get(e.comments.size() - 1); if (!n.by.equals(S.myId())) t = Cal.who(c, n.by, n.name) + " zu „" + e.title + "“: " + n.text; }
         else if (!e.del && !e.going.equals(old.going)) {

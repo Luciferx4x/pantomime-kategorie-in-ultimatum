@@ -22,7 +22,7 @@ public class SearchActivity extends Base {
             LinearLayout up = null, past = null;
             int n = 0;
             Set<String> seen = new HashSet<>();
-            for (Cal c : st.cals()) for (Ev e : st.events(c.id)) if (e.memo && !e.del && e.matches(q)) { if (up == null) { Ui.header(this, r, "Treffer"); up = Ui.card(this, r); } Ui.item(up, "📝 " + e.title, c.name, null, () -> startActivity(EventActivity.intent(this, e, 0))); }
+            for (Cal c : st.cals()) for (Ev e : st.events(c.id)) if (e.memo && !e.del && e.matches(q) && (e.grp.isEmpty() || seen.add(e.grp))) { if (up == null) { Ui.header(this, r, "Treffer"); up = Ui.card(this, r); } Ui.item(up, "📝 " + e.title, c.name, null, () -> startActivity(EventActivity.intent(this, e, 0))); }
             for (int pass = 0; pass < 2; pass++) {
                 LinearLayout k = null;
                 List<Occ> s = new ArrayList<>(all);

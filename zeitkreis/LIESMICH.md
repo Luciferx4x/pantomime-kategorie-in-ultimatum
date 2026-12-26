@@ -1,4 +1,4 @@
-# Zeitkreis
+# Kalenda
 
 Gemeinsamer Kalender für Android 5 und neuer. Reines Java ohne Oberflächen-Bibliotheken.
 

@@ -14,11 +14,16 @@ final class Repo {
         long a = from.atStartOfDay(z).toInstant().toEpochMilli(), b = to.plusDays(1).atStartOfDay(z).toInstant().toEpochMilli();
         long ua = from.toEpochDay() * 86400000L, ub = (to.toEpochDay() + 1) * 86400000L;
         List<Occ> l = new ArrayList<>();
+        Map<String, Integer> once = new HashMap<>(); // steht ein Eintrag in mehreren Kalendern, erscheint er einmal, gemeinsame Kalender zuerst
         for (Cal cal : st.cals()) {
             if (onlyCal != null ? !cal.id.equals(onlyCal) : !cal.visible) continue;
             for (Ev e : st.events(cal.id)) {
                 if (e.del || e.memo) continue;
-                for (long t : Recur.starts(e, e.allDay ? ua : a, e.allDay ? ub : b)) l.add(occ(e, t, cal));
+                for (long t : Recur.starts(e, e.allDay ? ua : a, e.allDay ? ub : b)) {
+                    Integer had = e.grp.isEmpty() ? null : once.get(e.grp + t + e.title);
+                    if (had == null) { if (!e.grp.isEmpty()) once.put(e.grp + t + e.title, l.size()); l.add(occ(e, t, cal)); }
+                    else if (cal.shared() && !st.cal(l.get(had).ev.cal).shared()) l.set(had, occ(e, t, cal));
+                }
             }
         }
         if (onlyCal == null) {

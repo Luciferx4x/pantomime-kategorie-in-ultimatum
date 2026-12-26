@@ -131,7 +131,7 @@ final class Ics {
 
     static String write(String name, Collection<Ev> evs) {
         StringBuilder b = new StringBuilder();
-        line(b, "BEGIN:VCALENDAR"); line(b, "VERSION:2.0"); line(b, "PRODID:-//Zeitkreis//DE"); line(b, "CALSCALE:GREGORIAN"); line(b, "X-WR-CALNAME:" + esc(name));
+        line(b, "BEGIN:VCALENDAR"); line(b, "VERSION:2.0"); line(b, "PRODID:-//Kalenda//DE"); line(b, "CALSCALE:GREGORIAN"); line(b, "X-WR-CALNAME:" + esc(name));
         for (Ev e : evs) {
             if (e.del || e.memo) continue;
             line(b, "BEGIN:VEVENT"); line(b, "UID:" + e.id + "@zeitkreis"); line(b, "DTSTAMP:" + utc(Math.max(e.upd, 1)));

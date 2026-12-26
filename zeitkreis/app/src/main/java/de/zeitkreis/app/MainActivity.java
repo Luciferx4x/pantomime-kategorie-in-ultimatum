@@ -77,7 +77,7 @@ public class MainActivity extends Base {
     }
     void importText(String t) {
         if (isFinishing()) return;
-        if (t.trim().startsWith("{")) { Ui.confirm(this, "Sicherung einspielen?", "Kalender, Termine und Einstellungen aus der Datei werden mit den vorhandenen zusammengeführt.", "Einspielen", () -> { try { st.restore(t); Holidays.clear(); relook(); recreate(); } catch (JSONException e) { Ui.toast(this, "Das ist keine Zeitkreis-Sicherung"); } }); return; }
+        if (t.trim().startsWith("{")) { Ui.confirm(this, "Sicherung einspielen?", "Kalender, Termine und Einstellungen aus der Datei werden mit den vorhandenen zusammengeführt.", "Einspielen", () -> { try { st.restore(t); Holidays.clear(); relook(); recreate(); } catch (JSONException e) { Ui.toast(this, "Das ist keine Kalenda-Sicherung"); } }); return; }
         List<Ev> l = Ics.parse(t);
         if (l.isEmpty()) { Ui.toast(this, "In der Datei sind keine Termine"); return; }
         List<Cal> c = st.writable();
@@ -389,7 +389,7 @@ public class MainActivity extends Base {
         chips.addView(chip("+ Ort", false, () -> PlaceActivity.pick(this, this::afterCity)));
         if (!cs.isEmpty()) chips.addView(chip("Orte bearbeiten", false, () -> SettingsActivity.open(this, "online")));
         HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false); hs.addView(chips); l.addView(hs);
-        if (cs.isEmpty()) { empty(l, "🎪", "Was ist los in deiner Stadt?", "Wähle deinen Wohnort oder eine andere Stadt. Dann zeigt Zeitkreis dort Veranstaltungen, Fußballspiele und das Wetter."); l.addView(Ui.button(this, "Ort wählen", true, () -> PlaceActivity.pick(this, this::afterCity)), Ui.lp(this, -1, -2, 40, 0, 40, 0)); return f[0]; }
+        if (cs.isEmpty()) { empty(l, "🎪", "Was ist los in deiner Stadt?", "Wähle deinen Wohnort oder eine andere Stadt. Dann zeigt Kalenda dort Veranstaltungen, Fußballspiele und das Wetter."); l.addView(Ui.button(this, "Ort wählen", true, () -> PlaceActivity.pick(this, this::afterCity)), Ui.lp(this, -1, -2, 40, 0, 40, 0)); return f[0]; }
         LinearLayout kinds = Ui.row(this); kinds.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
         for (String[] x : Discover.CATS) { int q = 0; for (Discover.Item i : Discover.cached(st)) if (i.cat.equals(x[0]) && i.end >= System.currentTimeMillis() && (discCity.isEmpty() || discCity.equals(i.city))) q++; boolean on = !S.set("discCatOff").contains(x[0]); View v = chip(x[1] + " " + x[2] + " " + q, on, () -> { S.toggle("discCatOff", x[0]); st.changed(); refresh(); }); v.setContentDescription(x[2] + (on ? ": an" : ": aus")); kinds.addView(v); }
         HorizontalScrollView ks = new HorizontalScrollView(this); ks.setHorizontalScrollBarEnabled(false); ks.addView(kinds); l.addView(ks); kindScroll(ks);
@@ -482,7 +482,7 @@ public class MainActivity extends Base {
         Ui.item(c, "Widgets", "Zum Startbildschirm hinzufügen", null, () -> SettingsActivity.open(this, "widgets"));
         c = Ui.card(this, l);
         Ui.item(c, "Sicherung", "Alles speichern oder wiederherstellen", null, () -> SettingsActivity.open(this, "backup"));
-        Ui.item(c, "App weitergeben", "Zeitkreis als Datei an Freunde schicken", null, () -> tryStart(Files.shareApp(this)));
+        Ui.item(c, "App weitergeben", "Kalenda als Datei an Freunde schicken", null, () -> tryStart(Files.shareApp(this)));
         Ui.item(c, "Update und Info", "Version " + BuildConfig.VERSION_NAME, null, () -> SettingsActivity.open(this, "update"));
         return f[0];
     }

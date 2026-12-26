@@ -13,6 +13,7 @@ import java.util.*;
 /** Ein Termin im Detail, mit Zusagen und Kommentaren. */
 public class EventActivity extends Base {
     private Occ o;
+    private String grp = "";
 
     static Intent intent(Context c, Ev e, long start) { return new Intent(c, EventActivity.class).setData(Uri.parse("zk-event:" + e.id + "/" + start)).putExtra("cal", e.cal).putExtra("ev", e.id).putExtra("start", start); }
     static void open(Context c, Occ o) {
@@ -29,7 +30,7 @@ public class EventActivity extends Base {
         Intent i = getIntent();
         long start = i.getLongExtra("start", 0);
         o = null;
-        if (i.hasExtra("ev")) { Ev e = st.event(i.getStringExtra("cal"), i.getStringExtra("ev")); if (e != null && !e.del) o = Repo.occ(e, start == 0 ? e.start : start, st.cal(e.cal)); }
+        if (i.hasExtra("ev")) { Ev e = st.event(i.getStringExtra("cal"), i.getStringExtra("ev")); if ((e == null || e.del) && !grp.isEmpty()) { List<Ev> x = Copies.of(st, grp, null); if (!x.isEmpty()) { e = x.get(0); i.putExtra("cal", e.cal).putExtra("ev", e.id); } } if (e != null && !e.del) { grp = e.grp; o = Repo.occ(e, start == 0 ? e.start : start, st.cal(e.cal)); } }
         else if (i.hasExtra("dev")) o = Device.load(this, i.getLongExtra("dev", 0), start);
         else { o = new Occ(); o.src = Occ.DISCOVER; o.title = i.getStringExtra("disc"); o.start = start; o.end = i.getLongExtra("end", start); o.loc = i.getStringExtra("loc"); o.info = i.getStringExtra("url"); o.color = S.num("discColor", 0xFFF59E0B); }
         if (o == null) { Ui.toast(this, "Diesen Termin gibt es nicht mehr"); finish(); return; }
@@ -62,6 +63,9 @@ public class EventActivity extends Base {
         if (e != null && !e.rem.isEmpty()) { StringBuilder s = new StringBuilder(); for (int m : e.rem) s.append(s.length() > 0 ? ", " : "").append(Fmt.rem(m)); Ui.item(c, "Erinnerung", s.toString(), null, null); }
         if (e != null && e.push) Ui.item(c, "Wird noch an TimeTree gesendet", TimeTree.problem.isEmpty() ? null : TimeTree.problem, null, null);
         if (cal != null) Ui.item(c, cal.emoji + "  " + cal.name, e.byName.isEmpty() ? null : "Eingetragen von " + Cal.who(cal, e.by, e.byName), null, null);
+        if (e != null) for (Ev x : Copies.of(st, e)) { Cal k = st.cal(x.cal); if (k != null && k != cal) Ui.item(c, "Auch in  " + k.emoji + "  " + k.name, k.shared() ? "Tippen für Zusagen und Kommentare dort" : null, null, k.shared() ? () -> { i.putExtra("cal", x.cal).putExtra("ev", x.id); show(); } : null); }
+        String g0 = e != null ? e.grp : o.src == Occ.DEVICE ? Copies.groupOf(this, o.devId) : "";
+        if (!g0.isEmpty()) { Map<Long, Long> d = Copies.device(this, g0); for (Device.DCal k : Device.calendars(this)) if (d.containsKey(k.id) && d.get(k.id) != o.devId) Ui.item(c, "Auch in  📱  " + k.name, null, null, null); }
 
         if (e != null && cal != null && cal.shared() && !memo) {
             Ui.header(this, l, "Wer kommt?");
@@ -70,7 +74,7 @@ public class EventActivity extends Base {
             String mine = e.going.containsKey(S.myId()) ? e.going.get(S.myId()).split("\t")[0] : "";
             for (String[] x : new String[][]{{"ja", "👍 Ja"}, {"vielleicht", "🤔 Vielleicht"}, {"nein", "👎 Nein"}}) {
                 LinearLayout.LayoutParams p = Ui.lp(0, -2, 1); p.setMargins(Ui.dp(this, 3), 0, Ui.dp(this, 3), 0);
-                TextView t = Ui.button(this, x[1], mine.equals(x[0]), () -> { Ev n = e.copy(); n.going.put(S.myId(), x[0] + "\t" + S.myName().replace("\t", " ") + "\t" + System.currentTimeMillis()); st.touch(n); });
+                TextView t = Ui.button(this, x[1], mine.equals(x[0]), () -> { long at = System.currentTimeMillis(); for (Ev q : Copies.of(st, e)) { Cal k = st.cal(q.cal); if (k == null || !k.shared()) continue; Ev n = q.copy(); n.going.put(S.myId(), x[0] + "\t" + S.myName().replace("\t", " ") + "\t" + at); st.touch(n); } });
                 t.setTextSize(13.5f); t.setPadding(2, 0, 2, 0); r.addView(t, p);
             }
             g.addView(r);
@@ -116,10 +120,10 @@ public class EventActivity extends Base {
     private Intent edit(Ev e) { return new Intent(this, EditActivity.class).putExtra("json", e.json().toString()).putExtra("cal", e.cal).putExtra("start", o.start); }
     /** Manche Kalender erlauben keine Änderung, etwa Feiertage oder nur freigegebene. Dann entsteht eine eigene Kopie. */
     private void editDevice() {
-        if (Device.writable(this, o.devId)) { startActivity(new Intent(this, EditActivity.class).putExtra("dev", o.devId)); return; }
+        if (Device.writable(this, o.devId)) { startActivity(new Intent(this, EditActivity.class).putExtra("dev", o.devId).putExtra("occ", o.start)); return; }
         Ev e = Device.event(this, o.devId);
         if (e == null) return;
-        Ui.confirm(this, "Eigene Kopie bearbeiten?", "„" + e.byName + "“ erlaubt keine Änderungen. Zeitkreis kann eine Kopie in deinem eigenen Kalender anlegen, das Original bleibt daneben stehen.", "Kopie", () -> { e.cal = ""; e.color = 0; startActivity(edit(e)); });
+        Ui.confirm(this, "Eigene Kopie bearbeiten?", "„" + e.byName + "“ erlaubt keine Änderungen. Kalenda kann eine Kopie in deinem eigenen Kalender anlegen, das Original bleibt daneben stehen.", "Kopie", () -> { e.cal = ""; e.color = 0; startActivity(edit(e)); });
     }
     private void edit() { startActivity(new Intent(this, EditActivity.class).putExtra("cal", o.ev.cal).putExtra("ev", o.ev.id).putExtra("occ", o.start)); }
 
@@ -130,14 +134,19 @@ public class EventActivity extends Base {
         if (l.isEmpty()) { Ui.toast(this, "Auf dem Handy ist kein beschreibbarer Kalender eingerichtet"); return; }
         Ui.choose(this, "Kopieren nach", n, -1, k -> { try { Device.insert(this, l.get(k).id, o.ev); Ui.toast(this, "Kopiert nach „" + l.get(k).name + "“"); st.changed(); } catch (RuntimeException x) { Ui.toast(this, "Der Kalender hat den Termin nicht angenommen"); } });
     }
+    private String many(String g) {
+        int n = Copies.of(st, g, null).size() + Copies.device(this, g).size();
+        return n < 2 ? "" : "\n\nEr steht in " + n + " Kalendern und verschwindet aus allen. Soll er nur aus einem heraus, tippe auf Bearbeiten und nimm dort das Häkchen weg.";
+    }
     private void delete() {
-        if (o.src == Occ.DEVICE) { Ui.confirm(this, "Termin löschen?", "Er wird auch in der App gelöscht, aus der er stammt. Bei einer Serie sind das alle Termine.", "Löschen", () -> { Device.delete(this, o.devId); st.changed(); finish(); }); return; }
+        String g = o.ev != null ? o.ev.grp : Copies.groupOf(this, o.devId);
+        if (o.src == Occ.DEVICE) { Ui.confirm(this, "Termin löschen?", "Er wird auch in der App gelöscht, aus der er stammt. Bei einer Serie sind das alle Termine." + many(g), "Löschen", () -> { st.listen(this, false); Copies.delete(st, g, null, o.devId); finish(); }); return; }
         Ev e = o.ev;
-        if (e.rrule.isEmpty()) { Cal c = st.cal(e.cal); Ui.confirm(this, "Löschen?", c != null && c.shared() ? "„" + e.title + "“ verschwindet bei allen Mitgliedern." : TimeTree.writes(this, c) && !e.orig.equals("-") ? "„" + e.title + "“ wird auch in TimeTree gelöscht, bei allen Mitgliedern." : "„" + e.title + "“ wird gelöscht.", "Löschen", () -> { st.listen(this, false); st.delete(e); finish(); }); return; }
+        if (e.rrule.isEmpty()) { Cal c = st.cal(e.cal); Ui.confirm(this, "Löschen?", (c != null && c.shared() ? "„" + e.title + "“ verschwindet bei allen Mitgliedern." : TimeTree.writes(this, c) && !e.orig.equals("-") ? "„" + e.title + "“ wird auch in TimeTree gelöscht, bei allen Mitgliedern." : "„" + e.title + "“ wird gelöscht.") + many(g), "Löschen", () -> { st.listen(this, false); Copies.delete(st, g, e, 0); finish(); }); return; }
         Ui.choose(this, TimeTree.writes(this, st.cal(e.cal)) ? "Serie löschen, auch in TimeTree" : "Serie löschen", Arrays.asList("Nur diesen Termin", "Diesen und alle folgenden", "Ganze Serie"), -1, k -> {
             st.listen(this, false);
             Ev n = e.copy();
-            if (k == 0) { n.ex.add(o.start); st.save(n); } else if (k == 1 && o.start > e.start) { n.rrule = Recur.endBefore(e.rrule, o.start); st.save(n); } else st.delete(e);
+            if (k == 0) { n.ex.add(o.start); st.save(n); } else if (k == 1 && o.start > e.start) { n.rrule = Recur.endBefore(e.rrule, o.start); st.save(n); } else Copies.delete(st, g, e, 0);
             finish();
         });
     }

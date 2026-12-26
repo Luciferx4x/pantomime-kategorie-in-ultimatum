@@ -116,7 +116,7 @@ public class TimeTreeTest {
         st.original(cal, n1.id); assertEquals("Trier", by(st.events(cal), "Zahnarzt").loc); st.original(cal, null); assertNotNull(by(st.events(cal), "Seite zwei")); assertEquals(u(2027, 2, 1), by(st.events(cal), "Urlaub").start);
         st.delete(by(st.events(cal), "Nur hier")); assertEquals(4, st.events(cal).size()); assertFalse(by(st.events(cal), "Zahnarzt").ownRem());
         // In einen eigenen Kalender verschieben: hier weg, dort ohne Bezug zur Quelle
-        st.move(by(st.events(cal), "Training").copy(), st.writable().get(0).id); Job.subs(st, true); assertNull(by(st.events(cal), "Training")); assertEquals("", by(st.events(st.writable().get(0).id), "Training").orig); st.original(cal, null);
+        { Ev mv = by(st.events(cal), "Training"); Copies.save(st, mv.copy(), mv, 0, "", Collections.singleton(st.writable().get(0).id)); } Job.subs(st, true); assertNull(by(st.events(cal), "Training")); assertEquals("", by(st.events(st.writable().get(0).id), "Training").orig); st.original(cal, null);
 
         for (String s : log) assertTrue("ausgeschaltet heißt nur lesen: " + s, s.startsWith("GET ") || s.equals("PUT /auth/email/signin"));
         expired = true; Job.subs(st, true);
@@ -130,6 +130,26 @@ public class TimeTreeTest {
     static Set<String> keys(JSONObject o) { Set<String> s = new TreeSet<>(); for (Iterator<String> i = o.keys(); i.hasNext(); ) s.add(i.next()); return s; }
     JSONObject last() { return sent.get(sent.size() - 1); }
     JSONObject titled(String t) { for (JSONObject o : db.values()) if (o.optString("title").equals(t)) return o; return null; }
+
+    /** Ein Eintrag im eigenen Kalender und in TimeTree: bleibt in beide Richtungen gleich und wird nie doppelt gesendet. */
+    @Test public void several() throws Exception {
+        db.put("e2", ev("e2", "Urlaub", u(2027, 2, 1), u(2027, 2, 3)).put("all_day", true).put("start_timezone", "UTC").put("end_timezone", "UTC"));
+        store = true; TimeTree.login(app, "a@b.de", "richtig"); Job.subs(st, true);
+        String cal = TimeTree.cals(st).get(0).id, own = st.writable().get(0).id; Set<String> both = new LinkedHashSet<>(Arrays.asList(own, cal));
+        Ev e = new Ev(); e.title = "Konzert"; e.start = t(2027, 7, 1, 18, 0); e.end = t(2027, 7, 1, 20, 0); e.tz = "Europe/Berlin"; e.rem.add(30);
+        Copies.save(st, e, null, 0, "", both); push(); assertEquals(2, db.size()); assertNotNull(titled("Konzert"));
+        Job.subs(st, true); Job.subs(st, true); assertEquals(2, st.events(cal).size()); assertEquals(1, st.events(own).size()); assertEquals(by(st.events(own), "Konzert").grp, by(st.events(cal), "Konzert").grp);
+        // hier geändert, in der eigenen Kopie
+        Ev x = by(st.events(own), "Konzert").copy(); x.title = "Konzert im Park"; st.save(x); push(); assertNotNull(titled("Konzert im Park")); int n = sent.size(); Job.subs(st, true); push(); assertEquals(n, sent.size());
+        // dort geändert
+        titled("Konzert im Park").put("start_at", t(2027, 7, 1, 19, 0)).put("end_at", t(2027, 7, 1, 21, 0)); Job.subs(st, true);
+        assertEquals(t(2027, 7, 1, 19, 0), by(st.events(own), "Konzert im Park").start); assertEquals("Erinnerung bleibt", Arrays.asList(30), by(st.events(own), "Konzert im Park").rem); push(); assertEquals("geht nicht als Echo zurück", n, sent.size());
+        // Bestehenden TimeTree-Termin zusätzlich in den eigenen Kalender: in TimeTree ändert sich nichts
+        Ev w = by(st.events(cal), "Urlaub"); Copies.save(st, w.copy(), w, 0, "", both); push(); assertEquals(n, sent.size()); assertEquals("", by(st.events(cal), "Urlaub").orig); assertNotNull(by(st.events(own), "Urlaub")); Job.subs(st, true); assertEquals(2, Copies.of(st, by(st.events(own), "Urlaub")).size());
+        // Dort gelöscht: nur dort weg. Hier überall gelöscht: auch dort weg
+        db.remove(titled("Konzert im Park").getString("uuid")); Job.subs(st, true); assertNull(by(st.events(cal), "Konzert im Park")); assertNotNull(by(st.events(own), "Konzert im Park"));
+        w = by(st.events(own), "Urlaub"); Copies.delete(st, w.grp, w, 0); push(); assertNull(titled("Urlaub")); assertNull(by(st.events(own), "Urlaub"));
+    }
 
     @Test public void writing() throws Exception {
         db.put("e1", ev("e1", "Zahnarzt", t(2027, 1, 5, 15, 0), t(2027, 1, 5, 16, 0)).put("label_id", 3).put("location", "Köln").put("attendees", new JSONArray().put(5)).put("attachment", new JSONObject().put("url", "https://alt.de").put("checklist", new JSONArray().put(new JSONObject().put("title", "Karte")))));

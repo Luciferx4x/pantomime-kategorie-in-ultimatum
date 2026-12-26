@@ -15,7 +15,7 @@ final class Net {
             URL u = new URL(url);
             HttpURLConnection c = (HttpURLConnection) u.openConnection();
             c.setConnectTimeout(12000); c.setReadTimeout(20000); c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("User-Agent", "Zeitkreis-Android/" + BuildConfig.VERSION_NAME);
+            c.setRequestProperty("User-Agent", "Kalenda-Android/" + BuildConfig.VERSION_NAME);
             int s = c.getResponseCode();
             if (s >= 301 && s <= 308 && s != 304 && c.getHeaderField("Location") != null && hop < 6) {
                 String n = new URL(u, c.getHeaderField("Location")).toString();
@@ -35,7 +35,7 @@ final class Net {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         try {
             c.setConnectTimeout(12000); c.setReadTimeout(20000); c.setInstanceFollowRedirects(false); c.setDoOutput(true);
-            c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("User-Agent", "Zeitkreis-Android/" + BuildConfig.VERSION_NAME);
+            c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("User-Agent", "Kalenda-Android/" + BuildConfig.VERSION_NAME);
             try (OutputStream o = c.getOutputStream()) { o.write(json.getBytes(StandardCharsets.UTF_8)); }
             if (c.getResponseCode() != 200) throw new IOException("Server antwortet mit Fehler " + c.getResponseCode());
             try (InputStream i = c.getInputStream()) { return new String(all(i, 20 << 20), StandardCharsets.UTF_8); }

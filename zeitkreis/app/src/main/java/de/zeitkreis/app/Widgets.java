@@ -45,7 +45,7 @@ public final class Widgets {
             for (int id : m.getAppWidgetIds(new ComponentName(c, t))) try {
                 m.updateAppWidget(id, views(c, m, t, id));
                 if (t == Agenda.class) m.notifyAppWidgetViewDataChanged(id, R.id.list);
-            } catch (RuntimeException e) { android.util.Log.w("Zeitkreis", "Widget", e); }
+            } catch (RuntimeException e) { android.util.Log.w("Kalenda", "Widget", e); }
     }
 
     static boolean dark(Context c, int id) { int t = S.num(k(id, "theme"), 0); return t == 0 ? Ui.dark(c) : t == 2; }
